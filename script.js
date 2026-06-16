@@ -205,7 +205,7 @@ const appToggle = document.getElementById('appToggle');
 const sidebarToggleInner = document.getElementById('sidebarToggleInner');
 
 function toggleSidebar() {
-  document.body.classList.toggle('sidebar-closed');
+  document.body.classList.toggle('sidebar-open');
 }
 
 if (appToggle) appToggle.addEventListener('click', toggleSidebar);
@@ -825,6 +825,49 @@ if (cgTextInput) {
 // ==========================================
 // TRANSLATION LOGIC
 // ==========================================
+/* =========================================
+   TỪ ĐIỂN MINECRAFT (GLOSSARY)
+   Dùng để nắn lại bản dịch ngớ ngẩn của Google
+========================================= */
+const minecraftDictionary = {
+  "người phục vụ": "máy chủ",
+  "hàng tồn kho": "túi đồ",
+  "đẻ trứng": "hồi sinh",
+  "sinh sản": "hồi sinh",
+  "làm nguội": "hồi chiêu",
+  "thời gian chờ": "thời gian hồi",
+  "đám đông": "quái vật",
+  "ông chủ": "Boss",
+  "mã thông báo": "Token",
+  "trình cắm": "Plugin",
+  "chỉ huy": "lệnh",
+  "truyền thuyết": "dòng mô tả",
+  "bùa chú": "phù phép",
+  "mê hoặc": "phù phép",
+  "thực đơn": "Menu",
+  "người đẻ trứng": "lồng spawner",
+  "sự cho phép": "quyền hạn",
+  "khách hàng": "Client",
+  "tiền điện tử": "tiền",
+  "tinh thạch": "đá quý",
+  "thiết bị bổ sung": "Plugin"
+};
+
+function applyMinecraftGlossary(text) {
+  if (!text) return text;
+  let res = text;
+  for (const [badWord, goodWord] of Object.entries(minecraftDictionary)) {
+    const regex = new RegExp(badWord, 'gi');
+    res = res.replace(regex, match => {
+      if (match[0] === match[0].toUpperCase()) {
+        return goodWord.charAt(0).toUpperCase() + goodWord.slice(1);
+      }
+      return goodWord;
+    });
+  }
+  return res;
+}
+
 const transInput = document.getElementById('transInput');
 const transOutput = document.getElementById('transOutput');
 const transSrcLang = document.getElementById('transSrcLang');
@@ -857,6 +900,8 @@ if (transInput) {
           if (item[0]) translated += item[0];
         });
       }
+      
+      translated = applyMinecraftGlossary(translated);
       transOutput.value = translated;
     } catch (e) {
       transOutput.value = 'Lỗi kết nối dịch thuật!';
@@ -1065,6 +1110,9 @@ async function handleFileTranslation(file) {
         });
       }
       
+      // Áp dụng từ điển Minecraft
+      translatedCombined = applyMinecraftGlossary(translatedCombined);
+      
       // Tách lại thành mảng
       const translatedArray = translatedCombined.split(/\s*\|\|\|\s*\n?|\n\|\|\|\n?/);
       
@@ -1260,46 +1308,64 @@ if (scanDropZone && scanFileInput) {
 
 const signatures = [
   // NGUY HIỂM TỘT ĐỘ (Critical Backdoors & RCE)
-  { match: /LMX_API|LMX_Client|LMX_Server/, name: 'Spigot:Backdoor.LMX', desc: 'Mã độc LMX', level: 'danger' },
-  { match: /ThiccIndustries|ThiccAPI/, name: 'Spigot:Backdoor.ThiccIndustries', desc: 'Mã độc ThiccIndustries', level: 'danger' },
-  { match: /FakeBStats|bStats_Metrics_Stager|bStats_Stager/, name: 'FakeBStats.Stager', desc: 'Mã độc giả mạo bStats tải shell', level: 'danger' },
-  { match: /Java:Downloader|PayloadDownloader/, name: 'Java:Downloader.A', desc: 'Mã độc tự động tải file', level: 'danger' },
-  { match: /HostFlow|HostFlowAPI/, name: 'Spigot:Backdoor.Generic', desc: 'Backdoor HostFlow', level: 'danger' },
-  { match: /java\/lang\/Runtime/, require: /exec/, name: 'RuntimeExec', desc: 'Thực thi lệnh Console (RCE)', level: 'danger' },
-  { match: /java\/lang\/ProcessBuilder/, name: 'ShellExecution', desc: 'Tạo tiến trình hệ thống (Shell/Virus)', level: 'danger' },
-  { match: /System/, require: /loadLibrary|load\(/, name: 'NativePayload', desc: 'Tải mã thực thi Native (.dll/.so) - Nguy cơ rễ máy (Rootkit)', level: 'danger' },
-  { match: /java\/lang\/instrument\/Instrumentation/, name: 'JavaAgentInjection', desc: 'Dùng Java Agent tiêm mã độc vào RAM Server', level: 'danger' },
-  { match: /cmd\.exe|\/bin\/bash|\/bin\/sh|powershell\.exe/, name: 'OSCommandString', desc: 'Chứa chuỗi lệnh tương tác hệ thống OS', level: 'danger' },
-  { match: /pastebin\.com\/raw\/|githubusercontent\.com\/.*\/raw\//, name: 'RemoteDrop', desc: 'Có hành vi tải mã thực thi từ Pastebin/Github', level: 'danger' },
+  { match: /LMX_API|LMX_Client|LMX_Server/, score: 100, name: 'Spigot:Backdoor.LMX', desc: 'Mã độc LMX', level: 'danger' },
+  { match: /ThiccIndustries|ThiccAPI/, score: 100, name: 'Spigot:Backdoor.ThiccIndustries', desc: 'Mã độc ThiccIndustries', level: 'danger' },
+  { match: /FakeBStats|bStats_Metrics_Stager|bStats_Stager/, score: 100, name: 'FakeBStats.Stager', desc: 'Mã độc giả mạo bStats tải shell', level: 'danger' },
+  { match: /Java:Downloader|PayloadDownloader/, score: 100, name: 'Java:Downloader.A', desc: 'Mã độc tự động tải file', level: 'danger' },
+  { match: /HostFlow|HostFlowAPI/, score: 100, name: 'Spigot:Backdoor.Generic', desc: 'Backdoor HostFlow', level: 'danger' },
+  { match: /java\/lang\/Runtime/, require: /exec/, score: 80, name: 'RuntimeExec', desc: 'Thực thi lệnh Console (RCE)', level: 'danger' },
+  { match: /java\/lang\/ProcessBuilder/, score: 70, name: 'ShellExecution', desc: 'Tạo tiến trình hệ thống (Shell/Virus)', level: 'danger' },
+  { match: /System/, require: /loadLibrary|load\(/, score: 90, name: 'NativePayload', desc: 'Tải mã thực thi Native (.dll/.so) - Nguy cơ Rootkit', level: 'danger' },
+  { match: /java\/lang\/instrument\/Instrumentation/, score: 80, name: 'JavaAgentInjection', desc: 'Dùng Java Agent tiêm mã độc vào RAM Server', level: 'danger' },
+  { match: /cmd\.exe|\/bin\/bash|\/bin\/sh|powershell\.exe/, score: 80, name: 'OSCommandString', desc: 'Chứa chuỗi lệnh tương tác hệ thống OS', level: 'danger' },
+  { match: /pastebin\.com\/raw\/|githubusercontent\.com\/.*\/raw\//, score: 70, name: 'RemoteDrop', desc: 'Hành vi tải mã thực thi từ Pastebin/Github', level: 'danger' },
+  { match: /aHR0cDov|aHR0cHM6Ly/, require: /java\/util\/Base64/, score: 60, name: 'Base64URL', desc: 'URL tải payload bị ẩn đi bằng Base64', level: 'danger' },
 
   // MÃ HÓA NÂNG CAO (Obfuscation - Thường dùng giấu mã độc)
-  { match: /StringFog|Allatori|ZKM|ProGuard|QProtect/, name: 'Obfuscator.Tool', desc: 'Code bị mã hóa nặng, không thể đọc được (Có thể giấu mã độc)', level: 'warning' },
-  { match: /sun\/misc\/Unsafe/, name: 'UnsafeMemory', desc: 'Truy cập bộ nhớ hệ thống (Bypass Java Security)', level: 'danger' },
+  { match: /StringFog|Allatori|ZKM|ProGuard|QProtect/, score: 60, name: 'Obfuscator.Tool', desc: 'Code bị mã hóa nặng, không thể đọc được (Có thể giấu mã độc)', level: 'warning' },
+  { match: /sun\/misc\/Unsafe/, score: 50, name: 'UnsafeMemory', desc: 'Truy cập bộ nhớ hệ thống (Bypass Java Security)', level: 'danger' },
 
   // NGHI NGỜ (Suspicious API Usage)
-  { match: /setOp/, name: 'SetOp', desc: 'Có thể cấp quyền OP (Force OP)', level: 'warning' },
-  { match: /setBanned/, name: 'SetBanned', desc: 'Có thể gỡ ban trái phép', level: 'warning' },
-  { match: /javax\/script\/ScriptEngine/, name: 'ScriptEngine', desc: 'Sử dụng JS/Groovy động (Nguy cơ Backdoor cực cao)', level: 'danger' },
-  { match: /java\/util\/Base64/, require: /defineClass/, name: 'Base64ClassLoader', desc: 'Tải Class ẩn từ chuỗi Base64 (Kỹ thuật giấu mã độc)', level: 'danger' },
-  { match: /setDaemon/, require: /java\/net\/Socket/, name: 'DaemonSocket', desc: 'Mở Reverse Shell chạy ngầm', level: 'danger' },
-  { match: /java\/net\/Socket/, name: 'Socket', desc: 'Mở cổng kết nối Socket (Dễ bị lợi dụng làm Reverse Shell)', level: 'warning' },
-  { match: /java\/net\/ServerSocket/, name: 'ServerSocket', desc: 'Mở Server kết nối ẩn', level: 'warning' },
-  { match: /URLClassLoader/, require: /http/, name: 'RemoteClassLoader', desc: 'Tải class từ xa qua HTTP', level: 'warning' },
-  { match: /discordapp\.com\/api\/webhooks|discord\.com\/api\/webhooks/, name: 'DiscordWebhook', desc: 'Gửi dữ liệu âm thầm ra Webhook', level: 'warning' },
-  { match: /api\.ipify\.org|checkip\.amazonaws\.com|ident\.me/, name: 'IPGrabber', desc: 'Lấy trộm IP máy chủ/người chơi', level: 'warning' },
-  { match: /java\/net\/URL/, require: /openStream|openConnection/, name: 'UrlOpenStream', desc: 'Tải dữ liệu từ Internet', level: 'warning' },
-  { match: /javassist|jdk\/internal\/org\/objectweb\/asm/, name: 'Java:BCM', desc: 'Can thiệp, sửa đổi Bytecode đang chạy', level: 'warning' },
-  { match: /java\/io\/File/, require: /delete|write|FileOutputStream/, name: 'FileAccess', desc: 'Ghi/xóa file hệ thống nhạy cảm', level: 'warning' },
-  { match: /PluginManager/, require: /disablePlugin/, name: 'DisablePlugin', desc: 'Tắt các Plugin khác (Dấu hiệu tắt AntiCheat)', level: 'warning' },
-  { match: /AsyncPlayerChatEvent|PlayerCommandPreprocessEvent/, require: /password|login|register/i, name: 'ChatLogger/AuthMeBypass', desc: 'Theo dõi mật khẩu người chơi', level: 'warning' },
+  { match: /setOp/, score: 30, name: 'SetOp', desc: 'Có thể cấp quyền OP (Force OP)', level: 'warning' },
+  { match: /setBanned/, score: 20, name: 'SetBanned', desc: 'Có thể gỡ ban trái phép', level: 'warning' },
+  { match: /javax\/script\/ScriptEngine/, score: 80, name: 'ScriptEngine', desc: 'Sử dụng JS/Groovy động (Nguy cơ Backdoor cực cao)', level: 'danger' },
+  { match: /java\/util\/Base64/, require: /defineClass/, score: 90, name: 'Base64ClassLoader', desc: 'Tải Class ẩn từ chuỗi Base64 (Kỹ thuật giấu mã độc)', level: 'danger' },
+  { match: /setDaemon/, require: /java\/net\/Socket/, score: 80, name: 'DaemonSocket', desc: 'Mở Reverse Shell chạy ngầm', level: 'danger' },
+  { match: /java\/net\/Socket/, score: 30, name: 'Socket', desc: 'Mở cổng kết nối Socket (Dễ bị lợi dụng làm Reverse Shell)', level: 'warning' },
+  { match: /java\/net\/ServerSocket/, score: 40, name: 'ServerSocket', desc: 'Mở Server kết nối ẩn', level: 'warning' },
+  { match: /URLClassLoader/, require: /http/, score: 60, name: 'RemoteClassLoader', desc: 'Tải class từ xa qua HTTP', level: 'warning' },
+  { match: /discordapp\.com\/api\/webhooks|discord\.com\/api\/webhooks/, score: 40, name: 'DiscordWebhook', desc: 'Gửi dữ liệu âm thầm ra Webhook', level: 'warning' },
+  { match: /api\.ipify\.org|checkip\.amazonaws\.com|ident\.me/, score: 40, name: 'IPGrabber', desc: 'Lấy trộm IP máy chủ/người chơi', level: 'warning' },
+  { match: /java\/net\/URL/, require: /openStream|openConnection/, score: 20, name: 'UrlOpenStream', desc: 'Tải dữ liệu từ Internet', level: 'warning' },
+  { match: /javassist|jdk\/internal\/org\/objectweb\/asm/, score: 40, name: 'Java:BCM', desc: 'Can thiệp, sửa đổi Bytecode đang chạy', level: 'warning' },
+  { match: /java\/io\/File/, require: /delete|write|FileOutputStream/, score: 20, name: 'FileAccess', desc: 'Ghi/xóa file hệ thống nhạy cảm', level: 'warning' },
+  { match: /PluginManager/, require: /disablePlugin/, score: 40, name: 'DisablePlugin', desc: 'Tắt các Plugin khác (Dấu hiệu tắt AntiCheat)', level: 'warning' },
+  { match: /AsyncPlayerChatEvent|PlayerCommandPreprocessEvent/, require: /password|login|register/i, score: 50, name: 'ChatLogger/AuthMeBypass', desc: 'Theo dõi mật khẩu người chơi', level: 'warning' },
 
   // THÔNG TIN (Info - API hoàn toàn hợp lệ nhưng nên cẩn trọng)
-  { match: /dispatchCommand/, name: 'DispatchCommand', desc: 'Ép chạy lệnh Server', level: 'info' },
-  { match: /AsyncPlayerChatEvent/, name: 'AsyncPlayerChatEvent', desc: 'Lắng nghe sự kiện Chat', level: 'info' },
-  { match: /java\/lang\/reflect/, name: 'Reflection', desc: 'Sử dụng Java Reflection', level: 'info' },
-  { match: /System/, require: /getProperty/, name: 'SystemProperties', desc: 'Lấy thông tin hệ thống Server', level: 'info' },
-  { match: /Cipher|MessageDigest|SecretKeySpec/, name: 'Crypto', desc: 'Sử dụng thuật toán mã hóa dữ liệu', level: 'info' }
+  { match: /dispatchCommand/, score: 10, name: 'DispatchCommand', desc: 'Ép chạy lệnh Server', level: 'info' },
+  { match: /AsyncPlayerChatEvent/, score: 10, name: 'AsyncPlayerChatEvent', desc: 'Lắng nghe sự kiện Chat', level: 'info' },
+  { match: /java\/lang\/reflect/, score: 10, name: 'Reflection', desc: 'Sử dụng Java Reflection', level: 'info' },
+  { match: /System/, require: /getProperty/, score: 5, name: 'SystemProperties', desc: 'Lấy thông tin hệ thống Server', level: 'info' },
+  { match: /Cipher|MessageDigest|SecretKeySpec/, score: 5, name: 'Crypto', desc: 'Sử dụng thuật toán mã hóa dữ liệu', level: 'info' }
 ];
+
+function extractStrings(uint8Array) {
+  let strings = [];
+  let currentString = '';
+  for (let i = 0; i < uint8Array.length; i++) {
+    let charCode = uint8Array[i];
+    // Printable ASCII only (32 to 126)
+    if (charCode >= 32 && charCode <= 126) {
+      currentString += String.fromCharCode(charCode);
+    } else {
+      if (currentString.length >= 4) strings.push(currentString);
+      currentString = '';
+    }
+  }
+  if (currentString.length >= 4) strings.push(currentString);
+  return strings.join('\n');
+}
 
 async function handleScanFile(file) {
   if (!window.JSZip) {
@@ -1333,12 +1399,42 @@ async function handleScanFile(file) {
     const zip = new JSZip();
     const contents = await zip.loadAsync(file);
     
+    // Đọc plugin.yml
+    let pluginYmlFile = contents.file('plugin.yml') || contents.file('bungee.yml');
+    if (pluginYmlFile) {
+      const ymlText = await pluginYmlFile.async("string");
+      const nameMatch = ymlText.match(/^name:\s*(.+)$/m);
+      const versionMatch = ymlText.match(/^version:\s*(.+)$/m);
+      const authorMatch = ymlText.match(/^author:\s*(.+)$/m) || ymlText.match(/^authors:\s*\[?(.+)\]?$/m);
+      
+      let pName = nameMatch ? nameMatch[1].replace(/['"]/g, '').trim() : '-';
+      let pVer = versionMatch ? versionMatch[1].replace(/['"]/g, '').trim() : '-';
+      let pAuth = authorMatch ? authorMatch[1].replace(/['"\[\]]/g, '').trim() : 'Unknown';
+      
+      document.getElementById('scanPluginName').textContent = pName;
+      document.getElementById('scanPluginVersion').textContent = pVer;
+      
+      const blacklistedAuthors = ['thiccindustries', 'hostflow', 'lmx', 'grizzly', 'blackout', 'xyz'];
+      let authorLower = pAuth.toLowerCase();
+      let isBlacklisted = blacklistedAuthors.some(b => authorLower.includes(b));
+      
+      let authorEl = document.getElementById('scanPluginAuthor');
+      if (isBlacklisted) {
+        authorEl.innerHTML = `${pAuth} <span style="color:#fff; background:#ff5555; padding:2px 6px; border-radius:4px; margin-left:10px; font-size:0.8rem;">⚠️ TÁC GIẢ MÃ ĐỘC</span>`;
+        maxRisk = 'danger'; // Báo đỏ cả hệ thống
+      } else {
+        authorEl.innerHTML = `${pAuth} <span style="color:#a1e8a1; margin-left:5px;">✅</span>`;
+      }
+      
+      document.getElementById('scanPluginInfo').style.display = 'block';
+    } else {
+      document.getElementById('scanPluginInfo').style.display = 'none';
+    }
+    
+    let allNetworks = new Set();
+    
     Object.keys(contents.files).forEach(filename => {
-      if (filename.endsWith('.class') && 
-          !filename.includes('org/sqlite/') && 
-          !filename.includes('com/mysql/') && 
-          !filename.includes('org/bstats/') &&
-          !filename.includes('com/zaxxer/hikari/')) {
+      if (filename.endsWith('.class')) {
         classFiles.push(contents.files[filename]);
       }
     });
@@ -1357,9 +1453,27 @@ async function handleScanFile(file) {
         await new Promise(r => setTimeout(r, 0));
       }
 
-      const data = await f.async("string"); 
+      const uint8 = await f.async("uint8array");
+      const data = extractStrings(uint8); 
+      
+      // Lọc IOC mạng
+      let urls = data.match(/https?:\/\/[a-zA-Z0-9.\-\/?=&_]+/g);
+      let ips = data.match(/\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b/g);
+      
+      if (urls) urls.forEach(u => allNetworks.add(u));
+      if (ips) {
+        ips.forEach(ip => {
+           // Bỏ qua các chuỗi giống IP nhưng thực chất là version game (1.8.8, 1.12.2)
+           if (!ip.startsWith('1.') && !ip.startsWith('0.0')) {
+             allNetworks.add(ip);
+           }
+        });
+      }
       
       let foundInFile = [];
+      let fileScore = 0;
+      let isSafeLibrary = f.name.includes('org/bstats/') || f.name.includes('com/zaxxer/hikari/') || f.name.includes('org/sqlite/') || f.name.includes('com/mysql/') || f.name.includes('org/h2/');
+
       for (let sig of signatures) {
         let isMatch = false;
         
@@ -1379,31 +1493,41 @@ async function handleScanFile(file) {
 
         if (isMatch) {
           foundInFile.push(sig);
-          totalThreats++;
-          
-          if (sig.level === 'danger') {
-            maxRisk = 'danger';
-            foundDangerCats.add(sig.name);
-          } else if (sig.level === 'warning') {
-            if (maxRisk !== 'danger') maxRisk = 'warning';
-            foundWarningCats.add(sig.name);
-          } else if (sig.level === 'info') {
-            if (maxRisk === 'safe') maxRisk = 'info';
-            foundInfoCats.add(sig.name);
-          }
+          fileScore += sig.score || 0;
         }
       }
       
-      if (foundInFile.length > 0) {
+      // Giảm điểm nếu là file trong thư viện uy tín (tránh false positives)
+      if (isSafeLibrary && fileScore > 0) {
+         // Trừ bớt 80 điểm để các API bình thường không bị gán nhãn Danger
+         fileScore = Math.max(0, fileScore - 80);
+      }
+      
+      if (foundInFile.length > 0 && fileScore >= 20) {
+        let fileRiskLevel = 'info';
+        if (fileScore >= 100) fileRiskLevel = 'danger';
+        else if (fileScore >= 50) fileRiskLevel = 'warning';
+        
+        if (fileRiskLevel === 'danger') maxRisk = 'danger';
+        else if (fileRiskLevel === 'warning' && maxRisk !== 'danger') maxRisk = 'warning';
+        else if (fileRiskLevel === 'info' && maxRisk === 'safe') maxRisk = 'info';
+
+        totalThreats++;
+
         const div = document.createElement('div');
         div.className = 'scan-log-item';
         
         const fileNameDiv = document.createElement('div');
         fileNameDiv.className = 'scan-log-file';
-        fileNameDiv.textContent = '📄 ' + f.name;
+        let scoreColor = fileRiskLevel === 'danger' ? '#ff5555' : (fileRiskLevel === 'warning' ? '#ffaa00' : '#77aaff');
+        fileNameDiv.innerHTML = `📄 ${f.name} <span style="font-size:0.75rem; background:rgba(0,0,0,0.5); padding:2px 8px; border-radius:10px; margin-left:10px; color:${scoreColor}">Điểm rủi ro: ${fileScore}</span>`;
         div.appendChild(fileNameDiv);
 
         foundInFile.forEach(sig => {
+           if (fileRiskLevel === 'danger') foundDangerCats.add(sig.name);
+           else if (fileRiskLevel === 'warning') foundWarningCats.add(sig.name);
+           else foundInfoCats.add(sig.name);
+
            let color = sig.level === 'danger' ? '#ff5555' : (sig.level === 'warning' ? '#ffaa00' : '#77aaff');
            
            const sigDiv = document.createElement('div');
@@ -1412,7 +1536,7 @@ async function handleScanFile(file) {
            const matchSpan = document.createElement('span');
            matchSpan.className = 'scan-log-match';
            matchSpan.style.color = color;
-           matchSpan.textContent = `[${sig.name}] `;
+           matchSpan.textContent = `[+${sig.score} ${sig.name}] `;
            
            const descSpan = document.createElement('span');
            descSpan.className = 'scan-log-desc';
@@ -1428,6 +1552,25 @@ async function handleScanFile(file) {
       processed++;
       const percent = 10 + Math.round((processed / classFiles.length) * 90);
       scanProgressBar.style.width = `${percent}%`;
+    }
+    
+    // Hiển thị IOC
+    const networkBox = document.getElementById('scanNetworkBox');
+    const networkList = document.getElementById('scanNetworkList');
+    if (allNetworks.size > 0 && networkBox && networkList) {
+       networkBox.style.display = 'block';
+       networkList.innerHTML = '';
+       Array.from(allNetworks).forEach(net => {
+          let isIP = /^[0-9.]/.test(net);
+          let icon = isIP ? '🌐 IP:' : '🔗 URL:';
+          let color = isIP ? '#ffaa00' : '#77aaff';
+          let div = document.createElement('div');
+          div.style.marginBottom = '6px';
+          div.innerHTML = `<strong style="color:${color}; width: 60px; display: inline-block;">${icon}</strong> <span style="word-break: break-all;">${net}</span>`;
+          networkList.appendChild(div);
+       });
+    } else if (networkBox) {
+       networkBox.style.display = 'none';
     }
     
     scanTotalThreats.textContent = totalThreats;
@@ -1466,6 +1609,7 @@ document.getElementById('scanResetBtn').addEventListener('click', () => {
   document.getElementById('scanDropZone').style.display = 'block';
   document.getElementById('scanWarningBox').style.display = 'block';
   document.getElementById('scanFileInput').value = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 /* =========================================
@@ -1686,62 +1830,158 @@ const papiDatabase = [
   { cat: 'Player', code: '%player_uuid%', desc: 'Mã UUID của người chơi' },
   { cat: 'Player', code: '%player_health%', desc: 'Lượng máu hiện tại' },
   { cat: 'Player', code: '%player_max_health%', desc: 'Lượng máu tối đa' },
-  { cat: 'Player', code: '%player_health_rounded%', desc: 'Máu hiện tại (làm tròn)' },
-  { cat: 'Player', code: '%player_food_level%', desc: 'Mức độ no' },
-  { cat: 'Player', code: '%player_level%', desc: 'Cấp độ kinh nghiệm (XP Level)' },
-  { cat: 'Player', code: '%player_exp_to_level%', desc: 'XP cần để lên cấp tiếp theo' },
+  { cat: 'Player', code: '%player_food_level%', desc: 'Độ no hiện tại' },
+  { cat: 'Player', code: '%player_level%', desc: 'Cấp độ kinh nghiệm (Level)' },
+  { cat: 'Player', code: '%player_exp_to_level%', desc: 'EXP cần để lên cấp tiếp theo' },
+  { cat: 'Player', code: '%player_gamemode%', desc: 'Chế độ chơi hiện tại' },
   { cat: 'Player', code: '%player_x%', desc: 'Tọa độ X' },
   { cat: 'Player', code: '%player_y%', desc: 'Tọa độ Y' },
   { cat: 'Player', code: '%player_z%', desc: 'Tọa độ Z' },
-  { cat: 'Player', code: '%player_world%', desc: 'Tên thế giới hiện tại' },
-  
-  // Server
-  { cat: 'Server', code: '%server_online%', desc: 'Số người chơi đang online' },
-  { cat: 'Server', code: '%server_max_players%', desc: 'Giới hạn người chơi của server' },
-  { cat: 'Server', code: '%server_tps_1%', desc: 'Chỉ số TPS trong 1 phút qua' },
-  { cat: 'Server', code: '%server_tps_5%', desc: 'Chỉ số TPS trong 5 phút qua' },
-  { cat: 'Server', code: '%server_tps_15%', desc: 'Chỉ số TPS trong 15 phút qua' },
-  { cat: 'Server', code: '%server_ram_used%', desc: 'Lượng RAM đang sử dụng' },
-  { cat: 'Server', code: '%server_ram_total%', desc: 'Tổng lượng RAM' },
-  { cat: 'Server', code: '%server_ram_free%', desc: 'Lượng RAM còn trống' },
-  { cat: 'Server', code: '%server_uptime%', desc: 'Thời gian server đã hoạt động' },
+  { cat: 'Player', code: '%player_world%', desc: 'Tên thế giới đang đứng' },
+  { cat: 'Player', code: '%player_is_flying%', desc: 'Kiểm tra đang bay (yes/no)' },
 
-  // Vault (Economy & Permissions)
-  { cat: 'Vault', code: '%vault_eco_balance%', desc: 'Số tiền hiện có (Economy)' },
-  { cat: 'Vault', code: '%vault_eco_balance_formatted%', desc: 'Số tiền định dạng (VD: 1.0k, 1M)' },
-  { cat: 'Vault', code: '%vault_eco_balance_fixed%', desc: 'Số tiền làm tròn 2 chữ số' },
-  { cat: 'Vault', code: '%vault_rank%', desc: 'Rank (nhóm quyền) chính của người chơi' },
-  { cat: 'Vault', code: '%vault_rank_capital%', desc: 'Rank chính viết hoa chữ đầu' },
-  { cat: 'Vault', code: '%vault_prefix%', desc: 'Prefix nhóm quyền của người chơi' },
-  { cat: 'Vault', code: '%vault_suffix%', desc: 'Suffix nhóm quyền của người chơi' },
+  // Server & spark
+  { cat: 'Server', code: '%server_online%', desc: 'Số người chơi đang online' },
+  { cat: 'Server', code: '%server_max_players%', desc: 'Giới hạn người chơi của máy chủ' },
+  { cat: 'Server', code: '%server_tps%', desc: 'Chỉ số TPS hiện tại' },
+  { cat: 'Server', code: '%server_tps_1%', desc: 'TPS (1 phút)' },
+  { cat: 'Server', code: '%server_ram_used%', desc: 'RAM đang sử dụng' },
+  { cat: 'Server', code: '%server_ram_total%', desc: 'Tổng dung lượng RAM' },
+  { cat: 'Server', code: '%spark_tps%', desc: 'Chỉ số TPS chính xác từ spark' },
+  { cat: 'Server', code: '%spark_cpu_system%', desc: 'Mức sử dụng CPU hệ thống' },
+
+  // Vault & PlayerPoints
+  { cat: 'Vault', code: '%vault_eco_balance%', desc: 'Số tiền hiện tại' },
+  { cat: 'Vault', code: '%vault_eco_balance_formatted%', desc: 'Số tiền (có dấu phẩy)' },
+  { cat: 'Vault', code: '%vault_prefix%', desc: 'Tiền tố (Prefix) của người chơi' },
+  { cat: 'Vault', code: '%vault_suffix%', desc: 'Hậu tố (Suffix) của người chơi' },
+  { cat: 'Vault', code: '%vault_rank%', desc: 'Rank cao nhất hiện có' },
+  { cat: 'PlayerPoints', code: '%playerpoints_points%', desc: 'Số Point hiện có' },
 
   // Essentials
-  { cat: 'Essentials', code: '%essentials_nickname%', desc: 'Biệt danh (Nick) của người chơi' },
+  { cat: 'Essentials', code: '%essentials_nickname%', desc: 'Biệt danh (Nickname)' },
+  { cat: 'Essentials', code: '%essentials_godmode%', desc: 'Kiểm tra chế độ God (Bất tử)' },
+  { cat: 'Essentials', code: '%essentials_vanished%', desc: 'Kiểm tra trạng thái Tàng hình' },
+  { cat: 'Essentials', code: '%essentials_fly%', desc: 'Kiểm tra trạng thái Fly' },
   { cat: 'Essentials', code: '%essentials_afk%', desc: 'Trả về yes/no nếu người chơi AFK' },
-  { cat: 'Essentials', code: '%essentials_godmode%', desc: 'Tình trạng Godmode (Bất tử)' },
-  { cat: 'Essentials', code: '%essentials_vanished%', desc: 'Tình trạng Vanish (Tàng hình)' },
 
-  // Math & Logic
-  { cat: 'Math', code: '%math_<expression>%', desc: 'Tính toán biểu thức (VD: %math_1+1%)' },
-  { cat: 'Math', code: '%math_{player_health}/2%', desc: 'Kết hợp tính toán với PAPI khác' },
+  // LuckPerms
+  { cat: 'LuckPerms', code: '%luckperms_primary_group_name%', desc: 'Tên nhóm quyền chính' },
+  { cat: 'LuckPerms', code: '%luckperms_meta_<key>%', desc: 'Lấy giá trị Meta từ LuckPerms' },
 
-  // MythicLib & MMOItems
+  // ajLeaderboards
+  { cat: 'ajLeaderboards', code: '%ajb_position_<board>%', desc: 'Vị trí xếp hạng (VD: %ajb_position_vault_eco_balance%)' },
+  { cat: 'ajLeaderboards', code: '%ajb_value_<board>_1%', desc: 'Giá trị của Top 1' },
+  { cat: 'ajLeaderboards', code: '%ajb_name_<board>_1%', desc: 'Tên người chơi Top 1' },
+
+  // AuctionHouse
+  { cat: 'AuctionHouse', code: '%auctionhouse_active%', desc: 'Số lượng vật phẩm đang bán' },
+  { cat: 'AuctionHouse', code: '%auctionhouse_expired%', desc: 'Số lượng vật phẩm đã hết hạn' },
+  { cat: 'AuctionHouse', code: '%auctionhouse_sold%', desc: 'Số lượng vật phẩm đã bán thành công' },
+
+  // BattlePass
+  { cat: 'BattlePass', code: '%battlepass_tier%', desc: 'Cấp độ BattlePass hiện tại' },
+  { cat: 'BattlePass', code: '%battlepass_points%', desc: 'Số điểm BattlePass hiện có' },
+  { cat: 'BattlePass', code: '%battlepass_premium%', desc: 'Kiểm tra có thẻ Premium không (true/false)' },
+
+  // DeluxeTags
+  { cat: 'DeluxeTags', code: '%deluxetags_identifier%', desc: 'ID của Tag đang dùng' },
+  { cat: 'DeluxeTags', code: '%deluxetags_tag%', desc: 'Hiển thị Tag hiện tại' },
+  { cat: 'DeluxeTags', code: '%deluxetags_description%', desc: 'Mô tả của Tag hiện tại' },
+
+  // Guilds
+  { cat: 'Guilds', code: '%guilds_name%', desc: 'Tên bang hội' },
+  { cat: 'Guilds', code: '%guilds_prefix%', desc: 'Tiền tố của bang hội' },
+  { cat: 'Guilds', code: '%guilds_tier%', desc: 'Cấp độ của bang hội' },
+  { cat: 'Guilds', code: '%guilds_members_count%', desc: 'Số lượng thành viên trong bang' },
+
+  // ItemsAdder
+  { cat: 'ItemsAdder', code: '%itemsadder_font_image_<namespace>:<name>%', desc: 'Hiển thị icon/emoji tùy chỉnh từ ItemsAdder' },
+
+  // MMOCore, MMOItems & MythicLib
+  { cat: 'MMOCore', code: '%mmocore_class%', desc: 'Hệ/Chức nghiệp (Class) hiện tại' },
+  { cat: 'MMOCore', code: '%mmocore_level%', desc: 'Cấp độ (Level) MMOCore' },
+  { cat: 'MMOCore', code: '%mmocore_mana%', desc: 'Lượng Mana hiện tại' },
+  { cat: 'MMOCore', code: '%mmocore_stamina%', desc: 'Lượng Thể lực (Stamina) hiện tại' },
+  { cat: 'MMOCore', code: '%mmocore_experience%', desc: 'Kinh nghiệm MMOCore hiện tại' },
+  { cat: 'MMOItems', code: '%mmoitems_stat_max_health%', desc: 'Máu tối đa từ MMOItems' },
   { cat: 'MythicLib', code: '%mythiclib_stat_attack_damage%', desc: 'Sát thương vật lý (MMO)' },
   { cat: 'MythicLib', code: '%mythiclib_stat_defense%', desc: 'Sức phòng thủ (MMO)' },
   { cat: 'MythicLib', code: '%mythiclib_stat_critical_strike_chance%', desc: 'Tỉ lệ chí mạng' },
   { cat: 'MythicLib', code: '%mythiclib_stat_critical_strike_power%', desc: 'Sát thương chí mạng' },
-  { cat: 'MMOItems', code: '%mmoitems_stat_max_health%', desc: 'Máu tối đa từ MMOItems' },
-  { cat: 'MMOCore', code: '%mmocore_level%', desc: 'Cấp độ MMOCore' },
-  { cat: 'MMOCore', code: '%mmocore_class%', desc: 'Chức nghiệp (Class) hiện tại' },
-  { cat: 'MMOCore', code: '%mmocore_mana%', desc: 'Năng lượng (Mana) hiện tại' },
 
-  // LuckPerms
-  { cat: 'LuckPerms', code: '%luckperms_primary_group_name%', desc: 'Tên nhóm quyền chính' },
-  { cat: 'LuckPerms', code: '%luckperms_meta_<key>%', desc: 'Lấy giá trị Meta từ LP' },
+  // NotQuests
+  { cat: 'NotQuests', code: '%notquests_player_has_active_quests%', desc: 'Kiểm tra xem có nhiệm vụ đang làm không' },
+  { cat: 'NotQuests', code: '%notquests_player_completed_quests_amount%', desc: 'Số nhiệm vụ đã hoàn thành' },
 
-  // Multiverse / WorldGuard
-  { cat: 'World', code: '%multiverse_world_alias%', desc: 'Tên hiển thị của thế giới hiện tại' },
-  { cat: 'WorldGuard', code: '%worldguard_region_name%', desc: 'Tên Region người chơi đang đứng' }
+  // Vanish (SuperVanish)
+  { cat: 'Vanish', code: '%supervanish_isvanished%', desc: 'Kiểm tra người chơi có đang tàng hình không' },
+
+  // Vulcan
+  { cat: 'Vulcan', code: '%vulcan_ping%', desc: 'Ping người chơi theo Vulcan Anticheat' },
+  { cat: 'Vulcan', code: '%vulcan_violations%', desc: 'Tổng số lần vi phạm (Violations)' },
+
+  // WorldGuard & Multiverse
+  { cat: 'WorldGuard', code: '%worldguard_region_name%', desc: 'Tên Region đang đứng' },
+  { cat: 'WorldGuard', code: '%worldguard_region_owners%', desc: 'Tên chủ sở hữu Region đang đứng' },
+  { cat: 'Multiverse', code: '%multiverse_world_alias%', desc: 'Tên hiển thị của thế giới hiện tại' },
+
+  // NametagEdit
+  { cat: 'NametagEdit', code: '%nametagedit_prefix%', desc: 'Prefix trên đầu người chơi (NTE)' },
+  { cat: 'NametagEdit', code: '%nametagedit_suffix%', desc: 'Suffix trên đầu người chơi (NTE)' },
+
+  // PlaytimeRewards
+  { cat: 'PlaytimeRewards', code: '%playtimerewards_playtime%', desc: 'Tổng thời gian chơi trên server' },
+
+  // AdvancedCrates
+  { cat: 'AdvancedCrates', code: '%advancedcrates_keys_<crate>%', desc: 'Số chìa khóa hiện có của Crate' },
+
+  // GSit
+  { cat: 'GSit', code: '%gsit_toggle%', desc: 'Kiểm tra trạng thái ngồi (GSit)' },
+
+  // Sushi Hệ Sinh Thái (SushiCore)
+  { cat: 'SushiCore', code: '%sushicore_afk%', desc: 'Kiểm tra trạng thái AFK (true/false)' },
+  { cat: 'SushiCore', code: '%sushicore_afk_status%', desc: 'Hiển thị chữ "AFK" nếu đang treo máy' },
+  { cat: 'SushiCore', code: '%sushicore_combat%', desc: 'Kiểm tra đang trong giao tranh (true/false)' },
+  { cat: 'SushiCore', code: '%sushicore_combat_seconds%', desc: 'Số giây còn lại của trạng thái Combat' },
+  { cat: 'SushiCore', code: '%sushicore_playtime%', desc: 'Tổng thời gian chơi (đã format)' },
+  { cat: 'SushiCore', code: '%sushicore_playtime_real%', desc: 'Thời gian chơi thực (trừ AFK)' },
+  { cat: 'SushiCore', code: '%sushicore_afktime%', desc: 'Tổng thời gian đã AFK' },
+  { cat: 'SushiCore', code: '%sushicore_kills_player%', desc: 'Số người chơi đã tiêu diệt' },
+  { cat: 'SushiCore', code: '%sushicore_kills_mob%', desc: 'Số quái vật đã tiêu diệt' },
+  { cat: 'SushiCore', code: '%sushicore_deaths%', desc: 'Số lần đã chết' },
+  { cat: 'SushiCore', code: '%sushicore_blocks_broken%', desc: 'Số Block đã đập' },
+  { cat: 'SushiCore', code: '%sushicore_blocks_placed%', desc: 'Số Block đã đặt' },
+
+  // Sushi Hệ Sinh Thái (SushiTags)
+  { cat: 'SushiTags', code: '%sushitags_count%', desc: 'Số lượng Danh hiệu (Tag) đang đeo' },
+  { cat: 'SushiTags', code: '%sushitags_total%', desc: 'Tổng số Danh hiệu có thể sử dụng' },
+  { cat: 'SushiTags', code: '%sushitags_slots%', desc: 'Hiển thị Slot Danh hiệu (vd: 1/3)' },
+  { cat: 'SushiTags', code: '%sushitags_tag%', desc: 'Hiển thị Danh hiệu chính đang đeo' },
+  { cat: 'SushiTags', code: '%sushitags_tag_<id>%', desc: 'Lấy hiển thị của một Danh hiệu cụ thể' },
+  { cat: 'SushiTags', code: '%sushitags_has_tag_<id>%', desc: 'Kiểm tra xem có sở hữu Danh hiệu (true/false)' },
+
+  // PhoBanPro (Custom)
+  { cat: 'PhoBanPro', code: '%phobanpro_dungeon_name%', desc: 'Tên phó bản hiện tại' },
+  { cat: 'PhoBanPro', code: '%phobanpro_time_left%', desc: 'Thời gian còn lại của phó bản' },
+  { cat: 'PhoBanPro', code: '%phobanpro_party_size%', desc: 'Số lượng người trong tổ đội' },
+  { cat: 'PhoBanPro', code: '%phobanpro_kills%', desc: 'Số quái vật đã tiêu diệt trong phó bản' },
+
+  // SushiBot (Custom)
+  { cat: 'SushiBot', code: '%sushibot_status%', desc: 'Trạng thái hoạt động của Bot' },
+  { cat: 'SushiBot', code: '%sushibot_linked%', desc: 'Trạng thái liên kết Discord (yes/no)' },
+
+  // MineVNLib (Custom)
+  { cat: 'MineVNLib', code: '%minevnlib_vip_level%', desc: 'Cấp độ VIP hiện tại' },
+  { cat: 'MineVNLib', code: '%minevnlib_points%', desc: 'Điểm tích lũy MineVN' },
+
+  // BlueSlimeCore (Custom)
+  { cat: 'BlueSlimeCore', code: '%blueslime_coins%', desc: 'Số xu (Coins) BlueSlime' },
+  { cat: 'BlueSlimeCore', code: '%blueslime_level%', desc: 'Cấp độ BlueSlime' },
+
+  // Math & Logic
+  { cat: 'Math', code: '%math_<expression>%', desc: 'Tính toán biểu thức (VD: %math_1+1%)' },
+  { cat: 'Math', code: '%math_{player_health}/2%', desc: 'Kết hợp tính toán với PAPI khác' }
 ];
 
 const papiSearchBox = document.getElementById('papiSearchBox');

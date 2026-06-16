@@ -1,4 +1,213 @@
 const wikiData = {
+  sushicam: `
+    <h1 class="grad-pink">SushiCam Wiki</h1>
+    <p>Chào mừng đến với tài liệu hướng dẫn cấu hình và sử dụng <strong>SushiCam</strong>. Đây là Plugin tạo <strong>cutscene & điều khiển góc nhìn (camera)</strong> cho Minecraft (Paper/Spigot), tích hợp <strong>MythicMobs</strong>. Cho phép quay đường bay camera, dựng kịch bản phim (Scene) nhiều sự kiện theo dòng thời gian, điều khiển NPC diễn xuất và áp hiệu ứng điện ảnh.</p>
+    
+    <section id="requirements" class="wiki-section">
+      <h2>1. Yêu Cầu Cài Đặt</h2>
+      <p>Bảng dưới đây liệt kê các plugin cần thiết để SushiCam hoạt động:</p>
+      <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);"><th style="text-align: left; padding: 10px;">Plugin</th><th style="text-align: left; padding: 10px;">Bắt Buộc?</th><th style="text-align: left; padding: 10px;">Chức Năng</th></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px;"><strong>Paper / Spigot 1.20+</strong></td><td style="padding: 10px;">Có</td><td style="padding: 10px;">Nền tảng server (biên dịch Java 21).</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px;"><strong>ProtocolLib</strong></td><td style="padding: 10px;"><strong style="color: #ff5555;">Có</strong></td><td style="padding: 10px;">Gửi packet camera/entity ảo.</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px;"><strong>MythicMobs</strong></td><td style="padding: 10px;"><strong style="color: #ff5555;">Có</strong></td><td style="padding: 10px;">Đăng ký các camera mechanic.</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px;"><strong>Citizens</strong></td><td style="padding: 10px;">Không</td><td style="padding: 10px;">Cần cho diễn viên NPC trong Scene.</td></tr>
+        <tr><td style="padding: 10px;"><strong>PlaceholderAPI</strong></td><td style="padding: 10px;">Không</td><td style="padding: 10px;">Cung cấp placeholder.</td></tr>
+      </table>
+      <div style="background: rgba(255,170,0,0.1); border-left: 4px solid #ffaa00; padding: 15px; margin-bottom: 20px;">
+        <strong>⚠️ Lưu ý quan trọng:</strong> <code>plugin.yml</code> hiện chỉ khai báo depend: [MythicMobs, ProtocolLib]. Để đảm bảo thứ tự load đúng, bạn nên đảm bảo Citizens/PlaceholderAPI được cài sẵn trên server.
+      </div>
+    </section>
+
+    <section id="concepts" class="wiki-section">
+      <h2>2. Tổng Quan Khái Niệm</h2>
+      <p>SushiCam có 3 khái niệm cốt lõi:</p>
+      <ul>
+        <li><strong>Path (Đường bay):</strong> một chuỗi tọa độ camera lưu trong <code>paths.yml</code>. Tọa độ là <strong>vector tương đối (offset)</strong> so với vị trí caster/người chiếu.</li>
+        <li><strong>Mechanic:</strong> các skill camera gọi được trong file MythicMobs (<code>cameraSet</code>, <code>cameraTrack</code>, <code>cameraZoom</code>, <code>cameraReset</code>).</li>
+        <li><strong>Scene (Kịch bản phim):</strong> một dòng thời gian (timeline) trong <code>scenes.yml</code>, mỗi tick chạy nhiều <strong>action</strong> song song (camera, lệnh, title, âm thanh, NPC).</li>
+      </ul>
+    </section>
+
+    <section id="commands" class="wiki-section">
+      <h2>3. Lệnh Trong Game</h2>
+      <p>Lệnh gốc: <code>/sushicam</code> (alias <code>/sc</code>). Tất cả đều cần quyền <code>sushicam.admin</code>.</p>
+      <ul>
+        <li><code>/sc record &lt;tên&gt;</code> - Bắt đầu ghi đường bay bằng cách di chuyển.</li>
+        <li><code>/sc stop</code> - Dừng và lưu đường bay đang ghi.</li>
+        <li><code>/sc play &lt;tên&gt; [tick]</code> - Xem thử đường bay.</li>
+        <li><code>/sc edit &lt;tên&gt;</code> - Mở chế độ chỉnh sửa trực quan.</li>
+        <li><code>/sc point &lt;add|remove|move|insert&gt; [near]</code> - Thao tác điểm.</li>
+        <li><code>/sc save</code> - Lưu đường bay.</li>
+        <li><code>/sc scene play &lt;tên&gt; [bán_kính|*]</code> - Chiếu một Scene.</li>
+        <li><code>/sc list</code> / <code>/sc delete &lt;tên&gt;</code> - Liệt kê / Xóa đường bay.</li>
+      </ul>
+    </section>
+
+    <section id="recording" class="wiki-section">
+      <h2>4. Quy Trình Tạo Đường Bay (Path)</h2>
+      <ol>
+        <li>Đứng tại vị trí muốn làm gốc (origin).</li>
+        <li>Gõ <code>/sc record myFlyby</code>.</li>
+        <li>Di chuyển/bay theo quỹ đạo mong muốn.</li>
+        <li>Gõ <code>/sc stop</code> để lưu. Xem thử bằng <code>/sc play myFlyby 100</code>.</li>
+      </ol>
+    </section>
+
+    <section id="mythicmobs" class="wiki-section">
+      <h2>5. Tích Hợp MythicMobs (Mechanics)</h2>
+      <p>Các mechanic này trong file skill của MythicMobs đều <strong>nhắm vào người chơi (target)</strong>. <code>origin</code> của camera là vị trí <strong>caster</strong>.</p>
+      
+      <h3>cameraTrack</h3>
+      <p>Cho người chơi xem một đường bay quanh caster. Các tham số: <code>path</code> (bắt buộc), <code>duration</code>, <code>tint</code>, <code>ease</code>, <code>lookat</code>, <code>shake</code>, <code>zoom</code>, <code>freeze</code>.</p>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span>MythicMobs Skill</span>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+        <pre><code>DragonReveal:
+  Skills:
+  - cameraTrack{path=dragon_orbit;duration=120;ease=inout;lookat=true;freeze=true;shake=0.05} @PlayersInRadius{r=30}</code></pre>
+      </div>
+
+      <h3>Các mechanic khác</h3>
+      <ul>
+        <li><code>cameraSet{duration=100}</code>: Khóa cứng góc nhìn vào caster.</li>
+        <li><code>cameraZoom{duration=60;level=2;mode=in}</code>: Giả lập zoom.</li>
+        <li><code>cameraReset</code>: Trả ngay góc nhìn về bình thường.</li>
+      </ul>
+    </section>
+
+    <section id="scene" class="wiki-section">
+      <h2>6. Hệ Thống Scene (Kịch Bản Phim)</h2>
+      <p>Scene được định nghĩa trong <code>plugins/SushiCam/scenes.yml</code>.</p>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span>scenes.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+        <pre><code>ten_scene:
+  keyframes:
+    0:
+      - "[CAMERA] path=intro duration=100 freeze=true lookat=false"
+      - "[TITLE] title='&amp;6BOSS XUẤT HIỆN' subtitle='&amp;7Hãy sẵn sàng' fadein=10 stay=60 fadeout=20"
+    20:
+      - "[SOUND] ENTITY_WITHER_SPAWN 1.0 1.0"
+    40:
+      - "[NPC] spawn id=warrior skin=Notch x=0 y=0 z=3"
+      - "[ACTOR_SYNC] npc=warrior"
+    60:
+      - "[NPC] walk id=warrior x=0 y=0 z=10 speed=1.2"
+      - "[NPC] animate id=warrior animation=SWING_ARM"
+    100:
+      - "[ACTOR_SYNC] stop"</code></pre>
+      </div>
+      <h3>Chi tiết action [NPC] (cần Citizens)</h3>
+      <ul>
+        <li><code>spawn id=&lt;id&gt; skin=&lt;tên_hoặc_%player%&gt; x= y= z=</code> — tạo NPC tại <code>origin + (x,y,z)</code>. <code>skin=%player%</code> dùng skin của người xem.</li>
+        <li><code>walk id=&lt;id&gt; x= y= z= speed=&lt;số&gt;</code> — cho NPC đi tới <code>origin + (x,y,z)</code>.</li>
+        <li><code>animate id=&lt;id&gt; animation=&lt;SWING_ARM|SNEAK|UNSNEAK&gt;</code> — diễn hoạt cơ bản.</li>
+        <li><code>delete id=&lt;id&gt;</code> — xóa NPC.</li>
+      </ul>
+      <p>NPC được tạo trong registry tạm (in-memory), tự dọn sạch khi cutscene kết thúc, khi người xem thoát hoặc khi server tắt.</p>
+      <div style="background: rgba(255,170,0,0.1); border-left: 4px solid #ffaa00; padding: 15px; margin-bottom: 20px;">
+        <strong>⚠️ Cảnh báo về scenes.yml:</strong> plugin chưa kèm sẵn file <code>scenes.yml</code> mẫu trong jar, nhưng khi khởi động <code>SceneManager</code> lại cố gắng copy resource <code>scenes.yml</code>. Nếu file chưa tồn tại, dòng này có thể ném lỗi <code>IllegalArgumentException</code> trong log lúc bật plugin. <strong>Cách xử lý:</strong> tự tạo file <code>plugins/SushiCam/scenes.yml</code> (có thể để trống hoặc theo mẫu ở trên) trước khi khởi động, rồi <code>/reload</code> hoặc restart.
+      </div>
+    </section>
+
+    <section id="config" class="wiki-section">
+      <h2>7. Tệp Cấu Hình</h2>
+      
+      <h3>config.yml</h3>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span>config.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+        <pre><code># Khoảng tick giữa 2 lần chụp tọa độ khi /sc record. Nhỏ hơn = mượt hơn nhưng nặng hơn. Không nên &lt; 2.
+record-interval: 10
+
+# Số tick tối đa cho 1 lần record (1200 = 60 giây). Chống quên /sc stop gây đầy RAM.
+max-record-ticks: 1200
+
+# Số điểm tối đa cho 1 đường bay (chống Out of Memory).
+max-path-points: 500</code></pre>
+      </div>
+      <p>Các key <code>Mechanics.Zoom.*</code> mà <code>cameraZoom</code> tham chiếu <strong>không có sẵn</strong> — thêm thủ công nếu cần (xem phần <code>cameraZoom</code>).</p>
+
+      <h3>paths.yml</h3>
+      <p>Lưu các đường bay. Tọa độ là <strong>offset vector tương đối</strong> so với caster. Bạn thường không cần sửa tay (dùng lệnh <code>/sc record</code> / <code>/sc edit</code>), nhưng cấu trúc như sau:</p>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span>paths.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+        <pre><code>paths:
+  example_fly_up:
+    points:
+      - {x: 0.0, y: 0.0, z: 0.0, yaw: 0.0, pitch: 0.0}
+      - {x: 0.0, y: 2.0, z: -2.0, yaw: 0.0, pitch: 20.0}
+      - {x: 0.0, y: 5.0, z: -5.0, yaw: 0.0, pitch: 45.0}</code></pre>
+      </div>
+    </section>
+
+    <section id="papi" class="wiki-section">
+      <h2>8. PlaceholderAPI</h2>
+      <p>Nếu cài PlaceholderAPI, plugin đăng ký expansion <code>sushicam</code>:</p>
+      <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);"><th style="text-align: left; padding: 10px;">Placeholder</th><th style="text-align: left; padding: 10px;">Trả Về</th></tr>
+        <tr><td style="padding: 10px;"><code>%sushicam_watching%</code></td><td style="padding: 10px;"><code>true</code> nếu người chơi đang xem cutscene, ngược lại <code>false</code>.</td></tr>
+      </table>
+    </section>
+
+    <section id="api" class="wiki-section">
+      <h2>9. API Cho Lập Trình Viên</h2>
+      <p>Gọi tĩnh qua <code>vn.studio.sushicam.api.SushiCamAPI</code>:</p>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span>SushiCamAPI</span>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+        <pre><code>import vn.studio.sushicam.api.SushiCamAPI;
+
+// Kiểm tra đang xem cutscene?
+boolean watching = SushiCamAPI.isWatching(player);
+
+// Dừng cutscene ngay
+SushiCamAPI.cancelCutscene(player);
+
+// Chiếu scene cho 1 người (origin = vị trí người đó)
+SushiCamAPI.playScene(player, "intro_scene");
+
+// Chiếu scene cho nhóm, chung 1 origin
+SushiCamAPI.playSceneGroup(listPlayers, "boss_intro", origin);</code></pre>
+      </div>
+    </section>
+
+    <section id="permissions" class="wiki-section">
+      <h2>10. Quyền (Permissions)</h2>
+      <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);"><th style="text-align: left; padding: 10px;">Quyền</th><th style="text-align: left; padding: 10px;">Mặc Định</th><th style="text-align: left; padding: 10px;">Cho Phép</th></tr>
+        <tr><td style="padding: 10px;"><code>sushicam.admin</code></td><td style="padding: 10px;">OP</td><td style="padding: 10px;">Toàn bộ lệnh <code>/sc</code> và tab-completion.</td></tr>
+      </table>
+      <p>Hiện plugin <strong>chỉ có một quyền duy nhất</strong> — mọi lệnh đều nằm dưới <code>sushicam.admin</code>.</p>
+    </section>
+
+    <section id="troubleshooting" class="wiki-section">
+      <h2>11. Khắc Phục Sự Cố</h2>
+      <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);"><th style="text-align: left; padding: 10px;">Triệu Chứng</th><th style="text-align: left; padding: 10px;">Nguyên Nhân & Cách Xử Lý</th></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px; color: #ff5555;">Plugin không bật</td><td style="padding: 10px;">Thiếu <strong>ProtocolLib</strong> hoặc <strong>MythicMobs</strong> (đều là <code>depend</code> bắt buộc). Kiểm tra log.</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px; color: #ff5555;">Lỗi <code>IllegalArgumentException</code> về <code>scenes.yml</code> khi khởi động</td><td style="padding: 10px;">Chưa có <code>scenes.yml</code>. Tự tạo <code>plugins/SushiCam/scenes.yml</code> (xem phần Scene).</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px; color: #ff5555;">Action <code>[NPC]</code>/<code>[ACTOR_SYNC]</code> không có tác dụng</td><td style="padding: 10px;">Chưa cài <strong>Citizens</strong>, hoặc Citizens load sau SushiCam. Cài Citizens và restart.</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px; color: #ff5555;"><code>cameraZoom</code> không đổi như mong đợi</td><td style="padding: 10px;">Các key <code>Mechanics.Zoom.*</code> không tồn tại trong config — luôn chạy mặc định. Thêm key thủ công.</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px; color: #ff5555;">Người chơi bị "đi nhanh/chậm" bất thường sau cutscene</td><td style="padding: 10px;">Tham số <code>zoom</code> của <code>cameraTrack</code> đổi walk-speed. Camera reset sẽ khôi phục; nếu kẹt, cho player relog hoặc dùng <code>cameraReset</code>.</td></tr>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);"><td style="padding: 10px; color: #ff5555;">Màn hình kẹt góc nhìn</td><td style="padding: 10px;">Hiếm gặp nhờ registry tự dọn, nhưng có thể chạy skill <code>cameraReset</code> hoặc relog để thoát.</td></tr>
+        <tr><td style="padding: 10px; color: #ff5555;">Viền điện ảnh (<code>tint</code>) không hiện</td><td style="padding: 10px;">Cần <strong>resource pack</strong> định nghĩa CustomModelData tương ứng cho <code>CARVED_PUMPKIN</code>.</td></tr>
+      </table>
+      <p style="text-align: center; color: var(--text-dark); margin-top: 30px;"><em>SushiCam v6 — Cinematic Studio. Tài liệu này mô tả đúng các tính năng hiện có trong mã nguồn.</em></p>
+    </section>
+  `,
   sushicore: `
     <h1 class="grad-pink">SushiCore Wiki</h1>
     <p>Chào mừng đến với tài liệu hướng dẫn cấu hình và sử dụng <strong>SushiCore</strong>. Đây là "Hạt nhân" (Core Plugin) cực kỳ mạnh mẽ, cung cấp bộ API nội bộ và thay thế hoàn toàn cho các plugin như EssentialsX, CMI với độ tối ưu vượt trội dành riêng cho máy chủ Survival Việt Nam.</p>
