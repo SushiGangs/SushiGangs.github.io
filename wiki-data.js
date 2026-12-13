@@ -63,7 +63,7 @@ const wikiData = {
       <div class="code-wrapper">
         <div class="code-header">
           <span>MythicMobs Skill</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>DragonReveal:
   Skills:
@@ -84,7 +84,7 @@ const wikiData = {
       <div class="code-wrapper">
         <div class="code-header">
           <span>scenes.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>ten_scene:
   keyframes:
@@ -122,7 +122,7 @@ const wikiData = {
       <div class="code-wrapper">
         <div class="code-header">
           <span>config.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code># Khoảng tick giữa 2 lần chụp tọa độ khi /sc record. Nhỏ hơn = mượt hơn nhưng nặng hơn. Không nên &lt; 2.
 record-interval: 10
@@ -140,7 +140,7 @@ max-path-points: 500</code></pre>
       <div class="code-wrapper">
         <div class="code-header">
           <span>paths.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>paths:
   example_fly_up:
@@ -166,7 +166,7 @@ max-path-points: 500</code></pre>
       <div class="code-wrapper">
         <div class="code-header">
           <span>SushiCamAPI</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>import vn.studio.sushicam.api.SushiCamAPI;
 
@@ -235,7 +235,7 @@ SushiCamAPI.playSceneGroup(listPlayers, "boss_intro", origin);</code></pre>
       <div class="code-wrapper">
         <div class="code-header">
           <span>rtp.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>rtp:
   # Chặn RTP vào các quần xã sinh vật nước/băng
@@ -281,7 +281,7 @@ SushiCamAPI.playSceneGroup(listPlayers, "boss_intro", origin);</code></pre>
       <div class="code-wrapper">
         <div class="code-header">
           <span>Java Code (API Ví dụ)</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>// Lấy dữ liệu người chơi từ SushiCore
 SushiPlayer sPlayer = SushiCore.getAPI().getPlayerManager().get(player.getUniqueId());
@@ -386,7 +386,7 @@ SushiCore.getAPI().getTeleportManager().randomTeleport(player, "survival_world")
       <div class="code-wrapper">
         <div class="code-header">
           <span>cosmetics.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>footsteps:
   fire_walker:
@@ -416,7 +416,7 @@ trails:
       <div class="code-wrapper">
         <div class="code-header">
           <span>scoreboard.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>scoreboard:
   enabled: true
@@ -533,7 +533,7 @@ trails:
       <div class="code-wrapper">
         <div class="code-header">
           <span>buffs.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>mythiclib-buffs:
   enabled: true
@@ -560,7 +560,7 @@ trails:
       <div class="code-wrapper">
         <div class="code-header">
           <span>config.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>marriage:
   # Phí để cưới nhau (Sử dụng Vault)
@@ -640,7 +640,7 @@ messages:
       <div class="code-wrapper">
         <div class="code-header">
           <span>clearlag.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>clearlag:
   # Thời gian giữa các lần dọn rác (Giây)
@@ -677,7 +677,7 @@ messages:
       <div class="code-wrapper">
         <div class="code-header">
           <span>restart.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>restart:
   # Lịch khởi động lại (Theo giờ 24h)
@@ -754,7 +754,7 @@ messages:
       <div class="code-wrapper">
         <div class="code-header">
           <span>config.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>economy:
   # Thu thuế 5% trên TỔNG giá trị giao dịch thành công
@@ -839,7 +839,7 @@ anti-flip:
       <div class="code-wrapper">
         <div class="code-header">
           <span>tags.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>tags:
   # ---------------------------------------------
@@ -887,7 +887,7 @@ anti-flip:
       <div class="code-wrapper">
         <div class="code-header">
           <span>tags.yml</span>
-          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+          <button class="copy-btn">📋 Copy</button>
         </div>
         <pre><code>tags:
   rainbow_vip:

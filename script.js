@@ -69,7 +69,16 @@ window.addEventListener('scroll', () => {
 const pages = document.querySelectorAll('.page');
 const allLinks = document.querySelectorAll('a[data-target]');
 
-function switchPage(targetId) {
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function switchPage(targetId, skipScrollTop = false) {
   if (!targetId) return;
   pages.forEach(p => p.classList.remove('active'));
   const target = document.getElementById(targetId);
@@ -79,10 +88,12 @@ function switchPage(targetId) {
     l.classList.remove('active');
     if (l.dataset.target === targetId && !l.dataset.wiki) l.classList.add('active');
   });
-  window.scrollTo(0, 0);
+  if (!skipScrollTop) {
+    window.scrollTo(0, 0);
+  }
   
   if (window.innerWidth <= 950) {
-    document.body.classList.add('sidebar-closed');
+    document.body.classList.remove('sidebar-open');
   }
 }
 
@@ -145,6 +156,12 @@ function handleRouting() {
     return;
   }
   
+  if (hash === '#plugins') {
+    switchPage('page-home', true);
+    document.getElementById('plugins')?.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+
   if (hash.startsWith('#wiki/')) {
     const pluginName = hash.replace('#wiki/', '');
     switchPage('page-wiki');
@@ -158,6 +175,28 @@ function handleRouting() {
       switchPage('page-home');
     }
   }
+}
+
+const explorePluginsBtn = document.getElementById('explorePluginsBtn');
+if (explorePluginsBtn) {
+  explorePluginsBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchPage('page-home', true);
+    document.getElementById('plugins')?.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+const copyDiscordTagBtn = document.getElementById('copyDiscordTagBtn');
+if (copyDiscordTagBtn) {
+  copyDiscordTagBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText('_sushi.oy_').then(() => {
+      const tagText = document.getElementById('discordTagText');
+      if (tagText) {
+        tagText.textContent = '_sushi.oy_ (Đã sao chép!)';
+        setTimeout(() => { tagText.textContent = '_sushi.oy_'; }, 2000);
+      }
+    });
+  });
 }
 
 // Intercept link clicks
@@ -238,7 +277,7 @@ const smallChars = 'ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡx�
 
 function toSmallCaps(str) {
   return str.split('').map(c => {
-    const idx = normalChars.indexOf(c);
+    const idx = normalChars.indexOf(c.toLowerCase());
     return idx !== -1 ? smallChars[idx] : c;
   }).join('');
 }
@@ -263,46 +302,6 @@ if (copySmallcap) {
     }
   });
 }
-
-// Auth Modal Logic
-const btnAuth = document.getElementById('btnAuth');
-const authOverlay = document.getElementById('authOverlay');
-const authClose = document.getElementById('authClose');
-const authTabs = document.querySelectorAll('.auth-tab');
-const authBodies = document.querySelectorAll('.auth-body');
-
-if (btnAuth && authOverlay && authClose) {
-  // Mở modal
-  btnAuth.addEventListener('click', () => {
-    authOverlay.classList.add('active');
-  });
-
-  // Đóng modal bằng nút X
-  authClose.addEventListener('click', () => {
-    authOverlay.classList.remove('active');
-  });
-
-  // Đóng modal khi click ra ngoài
-  authOverlay.addEventListener('click', (e) => {
-    if (e.target === authOverlay) {
-      authOverlay.classList.remove('active');
-    }
-  });
-}
-
-// Chuyển tab Đăng Nhập / Đăng Ký
-authTabs.forEach(tab => {
-  tab.addEventListener('click', () => {
-    // Xóa active khỏi tất cả tab và body
-    authTabs.forEach(t => t.classList.remove('active'));
-    authBodies.forEach(b => b.classList.remove('active'));
-    
-    // Thêm active cho tab và body được chọn
-    tab.classList.add('active');
-    const targetId = `auth-${tab.dataset.tab}`;
-    document.getElementById(targetId).classList.add('active');
-  });
-});
 
 
 
@@ -406,11 +405,32 @@ function parseMinecraftColors(text) {
       else if (code === 'm') { html += `<span style="text-decoration: line-through;">`; openTags++; }
       else if (code === 'r') { while(openTags > 0) { html += '</span>'; openTags--; } }
     } else {
-      html += token.replace(/\n/g, '<br>').replace(/ /g, '&nbsp;');
+      html += escapeHtml(token).replace(/\n/g, '<br>').replace(/ /g, '&nbsp;');
     }
   }
   while(openTags > 0) { html += '</span>'; openTags--; }
   return html;
+}
+
+function sanitizeMotdHtml(rawHtml) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(rawHtml, 'text/html');
+  function cleanNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return escapeHtml(node.textContent);
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'br') return '<br>';
+    const inner = Array.from(node.childNodes).map(cleanNode).join('');
+    if (tag === 'span') {
+      const style = node.getAttribute('style') || '';
+      const safeStyle = style.replace(/[^a-zA-Z0-9#:,.;\-\s%]/g, '');
+      return safeStyle ? `<span style="${safeStyle}">${inner}</span>` : `<span>${inner}</span>`;
+    }
+    return inner;
+  }
+  return Array.from(doc.body.childNodes).map(cleanNode).join('');
 }
 
 if (siSubmitBtn) {
@@ -559,7 +579,7 @@ if (siSubmitBtn) {
       pingSvg += '</svg>';
 
       document.getElementById('siMotdPlayers').innerHTML = `${onlinePlayers}/${maxPlayers} ${pingSvg}`;
-      document.getElementById('siMotdDesc').innerHTML = motdHtml;
+      document.getElementById('siMotdDesc').innerHTML = sanitizeMotdHtml(motdHtml);
       
       // GeoIP resolving
       let realIp = ip;
@@ -801,7 +821,7 @@ if (cgTextInput) {
   
   if (cgAddColorBtn) {
     cgAddColorBtn.addEventListener('click', () => {
-      colors.push('var(--text-main)');
+      colors.push('#FFFFFF');
       renderColorStops();
       generateGradient();
     });
@@ -809,11 +829,12 @@ if (cgTextInput) {
 
   if (cgCopyBtn) {
     cgCopyBtn.addEventListener('click', () => {
-      cgOutputBox.select();
-      document.execCommand('copy');
-      const oldText = cgCopyBtn.innerHTML;
-      cgCopyBtn.innerHTML = '✅ Copied!';
-      setTimeout(() => cgCopyBtn.innerHTML = oldText, 2000);
+      if (!cgOutputBox.value) return;
+      navigator.clipboard.writeText(cgOutputBox.value).then(() => {
+        const oldText = cgCopyBtn.innerHTML;
+        cgCopyBtn.innerHTML = '✅ Đã Sao Chép!';
+        setTimeout(() => cgCopyBtn.innerHTML = oldText, 2000);
+      });
     });
   }
 
@@ -924,11 +945,11 @@ if (transInput) {
 
   transCopyBtn.addEventListener('click', () => {
     if (!transOutput.value || transOutput.value === 'Đang dịch...' || transOutput.value === 'Lỗi kết nối dịch thuật!') return;
-    transOutput.select();
-    document.execCommand('copy');
-    const oldHtml = transCopyBtn.innerHTML;
-    transCopyBtn.innerHTML = '✅ Đã Sao Chép!';
-    setTimeout(() => transCopyBtn.innerHTML = oldHtml, 2000);
+    navigator.clipboard.writeText(transOutput.value).then(() => {
+      const oldHtml = transCopyBtn.innerHTML;
+      transCopyBtn.innerHTML = '✅ Đã Sao Chép!';
+      setTimeout(() => transCopyBtn.innerHTML = oldHtml, 2000);
+    });
   });
 }
 
@@ -977,12 +998,12 @@ function protectPlaceholders(text) {
   let placeholders = [];
   let index = 0;
   
-  // Regex bắt các loại biến: %var%, {var}, <var>, &a, §a, &var(--text-main), <color:var(--text-main)>
+  // Regex bắt các loại biến: %var%, {var}, <var>, &a, §a, &#RRGGBB, <color:#RRGGBB>
   const regexes = [
     /&[0-9a-fk-or]/gi,          // Color codes &a
     /§[0-9a-fk-or]/gi,          // Color codes §a
-    /&#[0-9a-fA-F]{6}/gi,       // Hex color &var(--text-main)
-    /<#[0-9a-fA-F]{6}>/gi,      // Hex color <var(--text-main)>
+    /&#[0-9a-fA-F]{6}/gi,       // Hex color &#RRGGBB
+    /<#[0-9a-fA-F]{6}>/gi,      // Hex color <#RRGGBB>
     /<color:[^>]+>/gi,          // MiniMessage <color:red>
     /%[^%\s]+%/gi,              // PAPI %player%
     /\{[^}\s]+\}/gi,            // Placeholder {0}
@@ -1016,6 +1037,51 @@ function restorePlaceholders(text, placeholders) {
   return restoredText;
 }
 
+async function translateBatchItems(translatableItems, srcLang, tgtLang, onApplyTranslated) {
+  const batchSize = 30;
+  let translatedCount = 0;
+
+  for (let i = 0; i < translatableItems.length; i += batchSize) {
+    const batch = translatableItems.slice(i, i + batchSize);
+    const combinedText = batch.map(item => item.protectedValue).join(' \n||| \n');
+
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${srcLang}&tl=${tgtLang}&dt=t&q=${encodeURIComponent(combinedText)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      let translatedCombined = '';
+      if (data && data[0]) {
+        data[0].forEach(item => {
+          if (item[0]) translatedCombined += item[0];
+        });
+      }
+
+      translatedCombined = applyMinecraftGlossary(translatedCombined);
+      const translatedArray = translatedCombined.split(/\s*\|\|\|\s*\n?|\n\|\|\|\n?/);
+
+      for (let j = 0; j < batch.length; j++) {
+        const transText = translatedArray[j] ? translatedArray[j].trim() : batch[j].protectedValue;
+        const finalValue = restorePlaceholders(transText, batch[j].placeholders);
+        onApplyTranslated(batch[j], finalValue);
+        translatedCount++;
+      }
+
+      const percent = 5 + Math.round((translatedCount / translatableItems.length) * 95);
+      ftProgressBar.style.width = `${percent}%`;
+      ftProgressText.textContent = `${percent}%`;
+
+      if (i + batchSize < translatableItems.length) {
+        await new Promise(r => setTimeout(r, 1000));
+      }
+    } catch (e) {
+      console.error("Lỗi dịch một batch:", e);
+    }
+  }
+
+  return translatedCount;
+}
+
 async function handleFileTranslation(file) {
   ftProgressBox.style.display = 'block';
   ftResultBox.style.display = 'none';
@@ -1025,141 +1091,140 @@ async function handleFileTranslation(file) {
   ftProgressText.textContent = '5%';
 
   const text = await file.text();
-  const lines = text.split('\n');
-  
-  const translatableItems = []; // { lineIndex, prefix, value, quoteChar, placeholders }
-  
-  // Phân tích dòng cần dịch
-  ftStatusText.textContent = 'Đang bóc tách dữ liệu cấu hình...';
-  
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    
-    // Regex cho YAML: key: "value" hoặc - "value"
-    // Regex cho Properties: key=value
-    // Chỉ dịch những chuỗi có vẻ là văn bản (không phải true/false/số)
-    let match = line.match(/^([\s-]*[a-zA-Z0-9_.-]+:\s*)(.*)$/); // YAML key
-    if (!match) match = line.match(/^([\s-]*-\s*)(.*)$/); // YAML list
-    if (!match) match = line.match(/^([a-zA-Z0-9_.-]+=)(.*)$/); // Properties
-    
-    if (match) {
-      let prefix = match[1];
-      let value = match[2].trim();
-      
-      // Bỏ qua comments
-      if (value.startsWith('#') || value.startsWith('//')) continue;
-      // Bỏ qua rỗng, số, boolean
-      if (!value || value === '""' || value === "''" || !isNaN(value) || value === 'true' || value === 'false') continue;
-      // Bỏ qua object rỗng {} []
-      if (value === '{}' || value === '[]') continue;
-
-      let quoteChar = '';
-      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-        quoteChar = value[0];
-        value = value.substring(1, value.length - 1);
-      }
-      
-      // Bỏ qua nếu giá trị thực sự rỗng sau khi bỏ ngoặc
-      if (!value) continue;
-
-      const prot = protectPlaceholders(value);
-      
-      translatableItems.push({
-        lineIndex: i,
-        prefix: prefix,
-        originalValue: value,
-        protectedValue: prot.text,
-        quoteChar: quoteChar,
-        placeholders: prot.placeholders
-      });
-    }
-  }
-
-  if (translatableItems.length === 0) {
-    ftStatusText.textContent = 'Không tìm thấy dòng văn bản nào cần dịch trong file này!';
-    ftProgressBar.style.width = '100%';
-    setTimeout(() => {
-      ftProgressBox.style.display = 'none';
-      ftDropZone.style.display = 'block';
-    }, 3000);
-    return;
-  }
-
-  // Dịch thuật hàng loạt (Batching)
-  ftStatusText.textContent = `Đang dịch ${translatableItems.length} dòng qua Google API...`;
-  
-  const batchSize = 30; // 30 dòng mỗi batch để tránh lỗi URL quá dài
+  const isJsonFile = file.name.toLowerCase().endsWith('.json');
   const tgtLang = document.getElementById('transTgtLang').value;
   const srcLang = document.getElementById('transSrcLang').value;
-  
+
+  let finalFileText = '';
   let translatedCount = 0;
 
-  for (let i = 0; i < translatableItems.length; i += batchSize) {
-    const batch = translatableItems.slice(i, i + batchSize);
-    const combinedText = batch.map(item => item.protectedValue).join(' \n||| \n'); // Dấu phân tách an toàn
-    
+  ftStatusText.textContent = 'Đang bóc tách dữ liệu cấu hình...';
+
+  if (isJsonFile) {
+    let parsedJson;
     try {
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${srcLang}&tl=${tgtLang}&dt=t&q=${encodeURIComponent(combinedText)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      
-      let translatedCombined = '';
-      if (data && data[0]) {
-        data[0].forEach(item => {
-          if (item[0]) translatedCombined += item[0];
+      parsedJson = JSON.parse(text);
+    } catch (err) {
+      ftStatusText.textContent = 'File JSON không hợp lệ (lỗi cú pháp JSON)!';
+      ftProgressBar.style.width = '100%';
+      setTimeout(() => {
+        ftProgressBox.style.display = 'none';
+        ftDropZone.style.display = 'block';
+      }, 3000);
+      return;
+    }
+
+    const jsonItems = [];
+    function collectJsonStrings(obj) {
+      if (!obj || typeof obj !== 'object') return;
+      for (const key of Object.keys(obj)) {
+        const val = obj[key];
+        if (typeof val === 'string') {
+          const trimmed = val.trim();
+          if (!trimmed || !isNaN(trimmed) || trimmed === 'true' || trimmed === 'false') continue;
+          const prot = protectPlaceholders(val);
+          jsonItems.push({
+            parent: obj,
+            key: key,
+            protectedValue: prot.text,
+            placeholders: prot.placeholders
+          });
+        } else if (typeof val === 'object' && val !== null) {
+          collectJsonStrings(val);
+        }
+      }
+    }
+    collectJsonStrings(parsedJson);
+
+    if (jsonItems.length === 0) {
+      ftStatusText.textContent = 'Không tìm thấy dòng văn bản nào cần dịch trong file JSON này!';
+      ftProgressBar.style.width = '100%';
+      setTimeout(() => {
+        ftProgressBox.style.display = 'none';
+        ftDropZone.style.display = 'block';
+      }, 3000);
+      return;
+    }
+
+    ftStatusText.textContent = `Đang dịch ${jsonItems.length} mục JSON qua Google API...`;
+    translatedCount = await translateBatchItems(jsonItems, srcLang, tgtLang, (item, finalValue) => {
+      item.parent[item.key] = finalValue;
+    });
+    finalFileText = JSON.stringify(parsedJson, null, 2);
+  } else {
+    const lines = text.split('\n');
+    const translatableItems = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      let match = line.match(/^([\s-]*[a-zA-Z0-9_.-]+:\s*)(.*)$/); // YAML key
+      if (!match) match = line.match(/^([\s-]*-\s*)(.*)$/); // YAML list
+      if (!match) match = line.match(/^([a-zA-Z0-9_.-]+=)(.*)$/); // Properties
+
+      if (match) {
+        let prefix = match[1];
+        let value = match[2].replace(/\r$/, '').trim();
+
+        if (value.startsWith('#') || value.startsWith('//')) continue;
+        if (!value || value === '""' || value === "''" || !isNaN(value) || value === 'true' || value === 'false') continue;
+        if (value === '{}' || value === '[]') continue;
+
+        let quoteChar = '';
+        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+          quoteChar = value[0];
+          value = value.substring(1, value.length - 1);
+        }
+
+        if (!value) continue;
+
+        const prot = protectPlaceholders(value);
+
+        translatableItems.push({
+          lineIndex: i,
+          prefix: prefix,
+          originalValue: value,
+          protectedValue: prot.text,
+          quoteChar: quoteChar,
+          placeholders: prot.placeholders
         });
       }
-      
-      // Áp dụng từ điển Minecraft
-      translatedCombined = applyMinecraftGlossary(translatedCombined);
-      
-      // Tách lại thành mảng
-      const translatedArray = translatedCombined.split(/\s*\|\|\|\s*\n?|\n\|\|\|\n?/);
-      
-      for (let j = 0; j < batch.length; j++) {
-        let transText = translatedArray[j] ? translatedArray[j].trim() : batch[j].protectedValue;
-        
-        // Khôi phục placeholders
-        let finalValue = restorePlaceholders(transText, batch[j].placeholders);
-        
-        // Gắn lại vào file
-        const item = batch[j];
-        const line = item.prefix + (item.quoteChar ? `${item.quoteChar}${finalValue}${item.quoteChar}` : finalValue);
-        lines[item.lineIndex] = line;
-        translatedCount++;
-      }
-      
-      // Cập nhật Progress
-      const percent = 5 + Math.round((translatedCount / translatableItems.length) * 95);
-      ftProgressBar.style.width = `${percent}%`;
-      ftProgressText.textContent = `${percent}%`;
-
-      // Nghỉ 1s tránh spam API
-      await new Promise(r => setTimeout(r, 1000));
-
-    } catch (e) {
-      console.error("Lỗi dịch một batch:", e);
-      // Nếu lỗi, giữ nguyên file gốc cho batch này
     }
+
+    if (translatableItems.length === 0) {
+      ftStatusText.textContent = 'Không tìm thấy dòng văn bản nào cần dịch trong file này!';
+      ftProgressBar.style.width = '100%';
+      setTimeout(() => {
+        ftProgressBox.style.display = 'none';
+        ftDropZone.style.display = 'block';
+      }, 3000);
+      return;
+    }
+
+    ftStatusText.textContent = `Đang dịch ${translatableItems.length} dòng qua Google API...`;
+    translatedCount = await translateBatchItems(translatableItems, srcLang, tgtLang, (item, finalValue) => {
+      const safeVal = item.quoteChar === "'" ? finalValue.replace(/'/g, "''") : (item.quoteChar === '"' ? finalValue.replace(/"/g, '\\"') : finalValue);
+      lines[item.lineIndex] = item.prefix + (item.quoteChar ? `${item.quoteChar}${safeVal}${item.quoteChar}` : safeVal);
+    });
+    finalFileText = lines.join('\n');
   }
 
   ftStatusText.textContent = 'Đang đóng gói file...';
-  
-  const finalFileText = lines.join('\n');
+
   const blob = new Blob([finalFileText], { type: 'text/plain;charset=utf-8' });
   const downloadUrl = URL.createObjectURL(blob);
-  
+
   ftDownloadBtn.href = downloadUrl;
-  
-  // Giữ lại tên file gốc nhưng thêm hậu tố
+
   const originalName = file.name;
   const extIndex = originalName.lastIndexOf('.');
   const ext = extIndex > -1 ? originalName.substring(extIndex) : '';
   const baseName = extIndex > -1 ? originalName.substring(0, extIndex) : originalName;
-  ftDownloadBtn.download = `${baseName}_vi${ext}`;
-  
+  const langSuffix = tgtLang.split('-')[0].toLowerCase();
+  ftDownloadBtn.download = `${baseName}_${langSuffix}${ext}`;
+
   ftTransCount.textContent = translatedCount;
-  
+
   ftProgressBox.style.display = 'none';
   ftDropZone.style.display = 'block';
   ftResultBox.style.display = 'block';
@@ -1420,10 +1485,10 @@ async function handleScanFile(file) {
       
       let authorEl = document.getElementById('scanPluginAuthor');
       if (isBlacklisted) {
-        authorEl.innerHTML = `${pAuth} <span style="color:#fff; background:#ff5555; padding:2px 6px; border-radius:4px; margin-left:10px; font-size:0.8rem;">⚠️ TÁC GIẢ MÃ ĐỘC</span>`;
+        authorEl.innerHTML = `${escapeHtml(pAuth)} <span style="color:#fff; background:#ff5555; padding:2px 6px; border-radius:4px; margin-left:10px; font-size:0.8rem;">⚠️ TÁC GIẢ MÃ ĐỘC</span>`;
         maxRisk = 'danger'; // Báo đỏ cả hệ thống
       } else {
-        authorEl.innerHTML = `${pAuth} <span style="color:#a1e8a1; margin-left:5px;">✅</span>`;
+        authorEl.innerHTML = `${escapeHtml(pAuth)} <span style="color:#a1e8a1; margin-left:5px;">✅</span>`;
       }
       
       document.getElementById('scanPluginInfo').style.display = 'block';
@@ -1520,7 +1585,7 @@ async function handleScanFile(file) {
         const fileNameDiv = document.createElement('div');
         fileNameDiv.className = 'scan-log-file';
         let scoreColor = fileRiskLevel === 'danger' ? '#ff5555' : (fileRiskLevel === 'warning' ? '#ffaa00' : '#77aaff');
-        fileNameDiv.innerHTML = `📄 ${f.name} <span style="font-size:0.75rem; background:rgba(0,0,0,0.5); padding:2px 8px; border-radius:10px; margin-left:10px; color:${scoreColor}">Điểm rủi ro: ${fileScore}</span>`;
+        fileNameDiv.innerHTML = `📄 ${escapeHtml(f.name)} <span style="font-size:0.75rem; background:rgba(0,0,0,0.5); padding:2px 8px; border-radius:10px; margin-left:10px; color:${scoreColor}">Điểm rủi ro: ${fileScore}</span>`;
         div.appendChild(fileNameDiv);
 
         foundInFile.forEach(sig => {
@@ -1566,7 +1631,7 @@ async function handleScanFile(file) {
           let color = isIP ? '#ffaa00' : '#77aaff';
           let div = document.createElement('div');
           div.style.marginBottom = '6px';
-          div.innerHTML = `<strong style="color:${color}; width: 60px; display: inline-block;">${icon}</strong> <span style="word-break: break-all;">${net}</span>`;
+          div.innerHTML = `<strong style="color:${color}; width: 60px; display: inline-block;">${icon}</strong> <span style="word-break: break-all;">${escapeHtml(net)}</span>`;
           networkList.appendChild(div);
        });
     } else if (networkBox) {
@@ -1603,7 +1668,7 @@ async function handleScanFile(file) {
   }
 }
 
-document.getElementById('scanResetBtn').addEventListener('click', () => {
+document.getElementById('scanResetBtn')?.addEventListener('click', () => {
   scanResultBox.style.display = 'none';
   scanProgressBox.style.display = 'none';
   document.getElementById('scanDropZone').style.display = 'block';
@@ -1611,214 +1676,6 @@ document.getElementById('scanResetBtn').addEventListener('click', () => {
   document.getElementById('scanFileInput').value = '';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
-
-/* =========================================
-   DELUXEMENUS GUI GENERATOR
-========================================= */
-const mcMaterialsList = [
-  "STONE", "GRANITE", "DIORITE", "ANDESITE", "GRASS_BLOCK", "DIRT", "COBBLESTONE", "OAK_PLANKS", "SPRUCE_PLANKS", "BIRCH_PLANKS", "JUNGLE_PLANKS", "ACACIA_PLANKS", "DARK_OAK_PLANKS", "OAK_SAPLING", "BEDROCK", "WATER", "LAVA", "SAND", "GRAVEL", "GOLD_ORE", "IRON_ORE", "COAL_ORE", "OAK_WOOD", "SPRUCE_WOOD", "BIRCH_WOOD", "LEAVES", "SPONGE", "GLASS", "LAPIS_ORE", "LAPIS_BLOCK", "SANDSTONE", "COBWEB", "GRASS", "FERN", "DEAD_BUSH", "WHITE_WOOL", "ORANGE_WOOL", "MAGENTA_WOOL", "LIGHT_BLUE_WOOL", "YELLOW_WOOL", "LIME_WOOL", "PINK_WOOL", "GRAY_WOOL", "LIGHT_GRAY_WOOL", "CYAN_WOOL", "PURPLE_WOOL", "BLUE_WOOL", "BROWN_WOOL", "GREEN_WOOL", "RED_WOOL", "BLACK_WOOL", "GOLD_BLOCK", "IRON_BLOCK", "BRICKS", "TNT", "BOOKSHELF", "MOSSY_COBBLESTONE", "OBSIDIAN", "TORCH", "FIRE", "SPAWNER", "CHEST", "DIAMOND_ORE", "DIAMOND_BLOCK", "CRAFTING_TABLE", "FURNACE", "LADDER", "SNOW", "ICE", "CACTUS", "CLAY", "NETHERRACK", "SOUL_SAND", "GLOWSTONE", "PORTAL", "JACK_O_LANTERN", "CAKE", "WHITE_STAINED_GLASS", "ORANGE_STAINED_GLASS", "MAGENTA_STAINED_GLASS", "LIGHT_BLUE_STAINED_GLASS", "YELLOW_STAINED_GLASS", "LIME_STAINED_GLASS", "PINK_STAINED_GLASS", "GRAY_STAINED_GLASS", "LIGHT_GRAY_STAINED_GLASS", "CYAN_STAINED_GLASS", "PURPLE_STAINED_GLASS", "BLUE_STAINED_GLASS", "BROWN_STAINED_GLASS", "GREEN_STAINED_GLASS", "RED_STAINED_GLASS", "BLACK_STAINED_GLASS", "EMERALD_ORE", "EMERALD_BLOCK", "NETHER_STAR", "BEACON", "ANVIL", "WHITE_STAINED_GLASS_PANE", "ORANGE_STAINED_GLASS_PANE", "MAGENTA_STAINED_GLASS_PANE", "LIGHT_BLUE_STAINED_GLASS_PANE", "YELLOW_STAINED_GLASS_PANE", "LIME_STAINED_GLASS_PANE", "PINK_STAINED_GLASS_PANE", "GRAY_STAINED_GLASS_PANE", "LIGHT_GRAY_STAINED_GLASS_PANE", "CYAN_STAINED_GLASS_PANE", "PURPLE_STAINED_GLASS_PANE", "BLUE_STAINED_GLASS_PANE", "BROWN_STAINED_GLASS_PANE", "GREEN_STAINED_GLASS_PANE", "RED_STAINED_GLASS_PANE", "BLACK_STAINED_GLASS_PANE", "SLIME_BLOCK", "BARRIER", "IRON_TRAPDOOR", "PRISMARINE", "SEA_LANTERN", "COAL", "DIAMOND", "IRON_INGOT", "GOLD_INGOT", "STICK", "BOWL", "MUSHROOM_STEW", "GOLDEN_SWORD", "GOLDEN_SHOVEL", "GOLDEN_PICKAXE", "GOLDEN_AXE", "STRING", "FEATHER", "GUNPOWDER", "WOODEN_HOE", "STONE_HOE", "IRON_HOE", "DIAMOND_HOE", "GOLDEN_HOE", "WHEAT_SEEDS", "WHEAT", "BREAD", "LEATHER_HELMET", "LEATHER_CHESTPLATE", "LEATHER_LEGGINGS", "LEATHER_BOOTS", "CHAINMAIL_HELMET", "CHAINMAIL_CHESTPLATE", "CHAINMAIL_LEGGINGS", "CHAINMAIL_BOOTS", "IRON_HELMET", "IRON_CHESTPLATE", "IRON_LEGGINGS", "IRON_BOOTS", "DIAMOND_HELMET", "DIAMOND_CHESTPLATE", "DIAMOND_LEGGINGS", "DIAMOND_BOOTS", "GOLDEN_HELMET", "GOLDEN_CHESTPLATE", "GOLDEN_LEGGINGS", "GOLDEN_BOOTS", "FLINT", "PORKCHOP", "COOKED_PORKCHOP", "PAINTING", "GOLDEN_APPLE", "ENCHANTED_GOLDEN_APPLE", "SIGN", "BUCKET", "WATER_BUCKET", "LAVA_BUCKET", "MINECART", "SADDLE", "IRON_DOOR", "REDSTONE", "SNOWBALL", "BOAT", "LEATHER", "MILK_BUCKET", "BRICK", "CLAY_BALL", "SUGAR_CANE", "PAPER", "BOOK", "SLIME_BALL", "CHEST_MINECART", "FURNACE_MINECART", "EGG", "COMPASS", "FISHING_ROD", "CLOCK", "GLOWSTONE_DUST", "COD", "SALMON", "TROPICAL_FISH", "PUFFERFISH", "COOKED_COD", "COOKED_SALMON", "INK_SAC", "RED_DYE", "GREEN_DYE", "COCOA_BEANS", "LAPIS_LAZULI", "PURPLE_DYE", "CYAN_DYE", "LIGHT_GRAY_DYE", "GRAY_DYE", "PINK_DYE", "LIME_DYE", "YELLOW_DYE", "LIGHT_BLUE_DYE", "MAGENTA_DYE", "ORANGE_DYE", "BONE_MEAL", "BONE", "SUGAR", "CAKE", "BED", "REPEATER", "COOKIE", "FILLED_MAP", "SHEARS", "MELON", "PUMPKIN_SEEDS", "MELON_SEEDS", "BEEF", "COOKED_BEEF", "CHICKEN", "COOKED_CHICKEN", "ROTTEN_FLESH", "ENDER_PEARL", "BLAZE_ROD", "GHAST_TEAR", "GOLD_NUGGET", "NETHER_WART", "POTION", "GLASS_BOTTLE", "SPIDER_EYE", "FERMENTED_SPIDER_EYE", "BLAZE_POWDER", "MAGMA_CREAM", "BREWING_STAND", "CAULDRON", "ENDER_EYE", "GLISTERING_MELON_SLICE", "SPAWN_EGG", "EXPERIENCE_BOTTLE", "FIRE_CHARGE", "WRITABLE_BOOK", "WRITTEN_BOOK", "EMERALD", "ITEM_FRAME", "FLOWER_POT", "CARROT", "POTATO", "BAKED_POTATO", "POISONOUS_POTATO", "MAP", "GOLDEN_CARROT", "SKELETON_SKULL", "WITHER_SKELETON_SKULL", "ZOMBIE_HEAD", "PLAYER_HEAD", "CREEPER_HEAD", "DRAGON_HEAD", "CARROT_ON_A_STICK", "NETHER_STAR", "PUMPKIN_PIE", "FIREWORK_ROCKET", "FIREWORK_STAR", "ENCHANTED_BOOK", "NETHER_BRICK", "QUARTZ", "TNT_MINECART", "HOPPER_MINECART", "PRISMARINE_SHARD", "PRISMARINE_CRYSTALS", "RABBIT", "COOKED_RABBIT", "RABBIT_STEW", "RABBIT_FOOT", "RABBIT_HIDE", "ARMOR_STAND", "IRON_HORSE_ARMOR", "GOLDEN_HORSE_ARMOR", "DIAMOND_HORSE_ARMOR", "LEAD", "NAME_TAG", "COMMAND_BLOCK_MINECART", "MUTTON", "COOKED_MUTTON", "BANNER", "END_CRYSTAL", "CHORUS_FRUIT", "POPPED_CHORUS_FRUIT", "BEETROOT", "BEETROOT_SEEDS", "BEETROOT_SOUP", "DRAGON_BREATH", "SPLASH_POTION", "SPECTRAL_ARROW", "TIPPED_ARROW", "LINGERING_POTION", "SHIELD", "ELYTRA", "SPRUCE_BOAT", "BIRCH_BOAT", "JUNGLE_BOAT", "ACACIA_BOAT", "DARK_OAK_BOAT", "TOTEM_OF_UNDYING", "SHULKER_SHELL", "IRON_NUGGET", "KNOWLEDGE_BOOK", "DEBUG_STICK", "MUSIC_DISC_13", "MUSIC_DISC_CAT", "MUSIC_DISC_BLOCKS", "MUSIC_DISC_CHIRP", "MUSIC_DISC_FAR", "MUSIC_DISC_MALL", "MUSIC_DISC_MELLOHI", "MUSIC_DISC_STAL", "MUSIC_DISC_STRAD", "MUSIC_DISC_WARD", "MUSIC_DISC_11", "MUSIC_DISC_WAIT"
-];
-
-const mgGrid = document.getElementById('mgGrid');
-const mgRowsSelect = document.getElementById('mgRowsSelect');
-const mgCurrentSlotDisplay = document.getElementById('mgCurrentSlotDisplay');
-const mgPropMaterial = document.getElementById('mgPropMaterial');
-const mgPropName = document.getElementById('mgPropName');
-const mgPropLore = document.getElementById('mgPropLore');
-const mgPropLeftCmd = document.getElementById('mgPropLeftCmd');
-const mgPropRightCmd = document.getElementById('mgPropRightCmd');
-const mgClearSlotBtn = document.getElementById('mgClearSlotBtn');
-const mgGenerateBtn = document.getElementById('mgGenerateBtn');
-const mgOutputYml = document.getElementById('mgOutputYml');
-const mcMaterialsDatalist = document.getElementById('mcMaterials');
-
-let mgSelectedSlots = [];
-let mgSlotData = {}; // key: slotIndex, value: { material, name, lore, leftCmd, rightCmd }
-
-if (mgGrid) {
-  // Populate datalist
-  if (mcMaterialsDatalist) {
-    mcMaterialsList.forEach(mat => {
-      const opt = document.createElement('option');
-      opt.value = mat;
-      mcMaterialsDatalist.appendChild(opt);
-    });
-  }
-
-  function renderMgGrid() {
-    const rows = parseInt(mgRowsSelect.value);
-    const totalSlots = rows * 9;
-    mgGrid.innerHTML = '';
-    
-    // Xóa data thừa nếu giảm row
-    Object.keys(mgSlotData).forEach(key => {
-      if (parseInt(key) >= totalSlots) delete mgSlotData[key];
-    });
-
-    // Remove selections out of bounds
-    mgSelectedSlots = mgSelectedSlots.filter(s => s < totalSlots);
-
-    for (let i = 0; i < totalSlots; i++) {
-      const slotDiv = document.createElement('div');
-      slotDiv.className = 'mc-slot';
-      if (mgSelectedSlots.includes(i)) slotDiv.classList.add('active');
-      
-      if (mgSlotData[i]) {
-        slotDiv.classList.add('mc-slot-has-item');
-        
-        let matName = (mgSlotData[i].material || 'stone').toLowerCase();
-        
-        const img = document.createElement('img');
-        img.src = `images/items/${matName}.png`;
-        img.style.width = '32px';
-        img.style.height = '32px';
-        img.style.imageRendering = 'pixelated';
-        img.style.position = 'absolute';
-        img.style.top = '50%';
-        img.style.left = '50%';
-        img.style.transform = 'translate(-50%, -50%)';
-        img.style.zIndex = '2';
-        
-        const iconLabel = document.createElement('div');
-        iconLabel.style.display = 'none';
-        iconLabel.style.fontSize = '0.55rem';
-        iconLabel.style.color = '#ffdd55';
-        iconLabel.style.textAlign = 'center';
-        iconLabel.style.width = '100%';
-        iconLabel.style.lineHeight = '1.1';
-        iconLabel.style.zIndex = '1';
-        iconLabel.style.textShadow = '1px 1px 0 #000';
-        
-        if(matName.includes('_')) {
-           let parts = matName.split('_');
-           iconLabel.innerHTML = parts[0].substring(0,4) + '<br>' + (parts[1] ? parts[1].substring(0,4) : '');
-        } else {
-           iconLabel.innerHTML = matName.substring(0, 6).toUpperCase();
-        }
-        
-        img.onerror = function() {
-           this.style.display = 'none';
-           if(this.nextElementSibling) this.nextElementSibling.style.display = 'block';
-        };
-        
-        slotDiv.appendChild(img);
-        slotDiv.appendChild(iconLabel);
-      }
-      
-      const idxSpan = document.createElement('span');
-      idxSpan.className = 'mc-slot-index';
-      idxSpan.textContent = i;
-      slotDiv.appendChild(idxSpan);
-      
-      slotDiv.addEventListener('click', (e) => {
-        if (e.ctrlKey || e.metaKey) {
-          if (mgSelectedSlots.includes(i)) {
-            mgSelectedSlots = mgSelectedSlots.filter(s => s !== i);
-          } else {
-            mgSelectedSlots.push(i);
-          }
-        } else {
-          mgSelectedSlots = [i];
-        }
-        
-        mgSelectedSlots.sort((a,b) => a - b);
-        mgCurrentSlotDisplay.textContent = mgSelectedSlots.length > 0 ? mgSelectedSlots.join(', ') : 'Trống';
-        
-        loadMgSlotForm(mgSelectedSlots.length > 0 ? mgSelectedSlots[0] : -1);
-        renderMgGrid(); // Re-render to update active classes
-      });
-      
-      mgGrid.appendChild(slotDiv);
-    }
-  }
-
-  function loadMgSlotForm(index) {
-    const data = mgSlotData[index];
-    if (data) {
-      mgPropMaterial.value = data.material || '';
-      mgPropName.value = data.name || '';
-      mgPropLore.value = data.lore ? data.lore.join('\n') : '';
-      mgPropLeftCmd.value = data.leftCmd ? data.leftCmd.join('\n') : '';
-      mgPropRightCmd.value = data.rightCmd ? data.rightCmd.join('\n') : '';
-    } else {
-      mgPropMaterial.value = '';
-      mgPropName.value = '';
-      mgPropLore.value = '';
-      mgPropLeftCmd.value = '';
-      mgPropRightCmd.value = '';
-    }
-  }
-
-  function autoSaveSlots() {
-    if (mgSelectedSlots.length === 0) return;
-    const mat = mgPropMaterial.value.trim();
-    if (!mat) return; // Không lưu nếu không có Material
-    
-    mgSelectedSlots.forEach(idx => {
-      mgSlotData[idx] = {
-        material: mat.toUpperCase(),
-        name: mgPropName.value,
-        lore: mgPropLore.value.split('\n').filter(l => l.trim() !== ''),
-        leftCmd: mgPropLeftCmd.value.split('\n').filter(l => l.trim() !== ''),
-        rightCmd: mgPropRightCmd.value.split('\n').filter(l => l.trim() !== '')
-      };
-    });
-    renderMgGrid(); // Re-render to show item icon/name
-  }
-
-  [mgPropMaterial, mgPropName, mgPropLore, mgPropLeftCmd, mgPropRightCmd].forEach(el => {
-    el.addEventListener('input', autoSaveSlots);
-  });
-
-  mgClearSlotBtn.addEventListener('click', () => {
-    if (mgSelectedSlots.length === 0) return;
-    mgSelectedSlots.forEach(idx => {
-      delete mgSlotData[idx];
-    });
-    loadMgSlotForm(mgSelectedSlots.length > 0 ? mgSelectedSlots[0] : -1);
-    renderMgGrid();
-  });
-
-  mgRowsSelect.addEventListener('change', renderMgGrid);
-
-  mgGenerateBtn.addEventListener('click', () => {
-    let yml = `menu_title: '&8My Custom Menu'\nopen_command: mymenu\nsize: ${parseInt(mgRowsSelect.value) * 9}\nitems:\n`;
-    
-    let keys = Object.keys(mgSlotData).sort((a,b) => parseInt(a) - parseInt(b));
-    if (keys.length === 0) {
-      mgOutputYml.value = '# Chưa có slot nào được thiết lập!';
-      return;
-    }
-    
-    keys.forEach(k => {
-      const data = mgSlotData[k];
-      yml += `  'item_${k}':\n`;
-      yml += `    material: ${data.material}\n`;
-      yml += `    slot: ${k}\n`;
-      if (data.name) yml += `    display_name: '${data.name}'\n`;
-      
-      if (data.lore && data.lore.length > 0) {
-        yml += `    lore:\n`;
-        data.lore.forEach(l => yml += `    - '${l}'\n`);
-      }
-      
-      if (data.leftCmd && data.leftCmd.length > 0) {
-        yml += `    left_click_commands:\n`;
-        data.leftCmd.forEach(l => yml += `    - '${l}'\n`);
-      }
-      
-      if (data.rightCmd && data.rightCmd.length > 0) {
-        yml += `    right_click_commands:\n`;
-        data.rightCmd.forEach(l => yml += `    - '${l}'\n`);
-      }
-    });
-    
-    mgOutputYml.value = yml;
-  });
-
-  // Init
-  renderMgGrid();
-}
 
 /* =========================================
    PLACEHOLDER API LIBRARY
@@ -2021,9 +1878,9 @@ if (papiGrid) {
       const card = document.createElement('div');
       card.className = 'papi-card';
       card.innerHTML = `
-        <div class="papi-card-cat">${p.cat}</div>
-        <div class="papi-card-code">${p.code}</div>
-        <div class="papi-card-desc">${p.desc}</div>
+        <div class="papi-card-cat">${escapeHtml(p.cat)}</div>
+        <div class="papi-card-code">${escapeHtml(p.code)}</div>
+        <div class="papi-card-desc">${escapeHtml(p.desc)}</div>
         <div class="papi-copied-tooltip">✅ Đã Sao Chép!</div>
       `;
       
@@ -2044,7 +1901,7 @@ if (papiGrid) {
         btn.style.padding = '6px 12px';
         if (i === papiCurrentPage) {
           btn.style.background = 'var(--accent-2)';
-          btn.style.color = 'var(--text-main)';
+          btn.style.color = 'var(--btn-text)';
         }
         btn.innerText = i;
         btn.addEventListener('click', () => {
@@ -2059,371 +1916,4 @@ if (papiGrid) {
     renderPapiList(e.target.value, 1);
   });
   renderPapiList();
-}
-/* =========================================
-   MYTHICMOBS GENERATOR
-========================================= */
-const mmId = document.getElementById('mmId');
-const mmType = document.getElementById('mmType');
-const mmDisplay = document.getElementById('mmDisplay');
-const mmHealth = document.getElementById('mmHealth');
-const mmDamage = document.getElementById('mmDamage');
-const mmArmor = document.getElementById('mmArmor');
-const mmFaction = document.getElementById('mmFaction');
-const mmBossBar = document.getElementById('mmBossBar');
-const mmOutput = document.getElementById('mmOutput');
-const mmCopyBtn = document.getElementById('mmCopyBtn');
-
-// Options
-const mmOptDespawn = document.getElementById('mmOptDespawn');
-const mmOptSilent = document.getElementById('mmOptSilent');
-const mmOptNoAI = document.getElementById('mmOptNoAI');
-const mmOptInvincible = document.getElementById('mmOptInvincible');
-const mmOptSunburn = document.getElementById('mmOptSunburn');
-const mmOptCollidable = document.getElementById('mmOptCollidable');
-const mmOptCombatDist = document.getElementById('mmOptCombatDist');
-const mmOptAtkSpeed = document.getElementById('mmOptAtkSpeed');
-
-// Advanced
-const mmEqHead = document.getElementById('mmEqHead');
-const mmEqChest = document.getElementById('mmEqChest');
-const mmEqLegs = document.getElementById('mmEqLegs');
-const mmEqFeet = document.getElementById('mmEqFeet');
-const mmEqHand = document.getElementById('mmEqHand');
-const mmEqOffhand = document.getElementById('mmEqOffhand');
-
-// Builder Containers
-const mmAIContainer = document.getElementById('mmAIContainer');
-const mmBtnAddAI = document.getElementById('mmBtnAddAI');
-const mmSkillsContainer = document.getElementById('mmSkillsContainer');
-const mmBtnAddSkill = document.getElementById('mmBtnAddSkill');
-
-function generateMythicMobs() {
-  if (!mmOutput) return;
-  const id = mmId.value.trim() || 'skeleton_king';
-  const type = mmType.value.trim() || 'SKELETON';
-  const display = mmDisplay.value.trim() || '&cSkeleton King';
-  
-  let yaml = `${id}:\n`;
-  yaml += `  Type: ${type}\n`;
-  yaml += `  Display: '${display}'\n`;
-  yaml += `  Health: ${mmHealth.value || 100}\n`;
-  yaml += `  Damage: ${mmDamage.value || 10}\n`;
-  if (mmArmor.value && mmArmor.value > 0) yaml += `  Armor: ${mmArmor.value}\n`;
-  if (mmFaction.value.trim()) yaml += `  Faction: ${mmFaction.value.trim()}\n`;
-  
-  if (mmBossBar.value === 'true') {
-    yaml += `  BossBar:\n`;
-    yaml += `    Enabled: true\n`;
-    yaml += `    Title: '${display}'\n`;
-    yaml += `    Range: 50\n`;
-    yaml += `    Color: RED\n`;
-    yaml += `    Style: SOLID\n`;
-  }
-  
-  yaml += `  Options:\n`;
-  yaml += `    AlwaysShowName: true\n`;
-  yaml += `    MovementSpeed: 0.3\n`;
-  if (mmOptDespawn.value !== 'true') yaml += `    Despawn: ${mmOptDespawn.value}\n`;
-  if (mmOptSilent.value === 'true') yaml += `    Silent: true\n`;
-  if (mmOptNoAI.value === 'true') yaml += `    NoAI: true\n`;
-  if (mmOptInvincible.value === 'true') yaml += `    Invincible: true\n`;
-  if (mmOptSunburn.value === 'true') yaml += `    PreventSunburn: true\n`;
-  if (mmOptCollidable.value === 'false') yaml += `    Collidable: false\n`;
-  if (mmOptCombatDist.value && mmOptCombatDist.value !== '256') yaml += `    MaxCombatDistance: ${mmOptCombatDist.value}\n`;
-  if (mmOptAtkSpeed.value && mmOptAtkSpeed.value !== '1.0') yaml += `    AttackSpeed: ${mmOptAtkSpeed.value}\n`;
-  
-  // Equipment
-  const equipment = [];
-  if (mmEqHead.value.trim()) equipment.push(`  - ${mmEqHead.value.trim()} HEAD`);
-  if (mmEqChest.value.trim()) equipment.push(`  - ${mmEqChest.value.trim()} CHEST`);
-  if (mmEqLegs.value.trim()) equipment.push(`  - ${mmEqLegs.value.trim()} LEGS`);
-  if (mmEqFeet.value.trim()) equipment.push(`  - ${mmEqFeet.value.trim()} FEET`);
-  if (mmEqHand.value.trim()) equipment.push(`  - ${mmEqHand.value.trim()} HAND`);
-  if (mmEqOffhand.value.trim()) equipment.push(`  - ${mmEqOffhand.value.trim()} OFFHAND`);
-  
-  if (equipment.length > 0) {
-    yaml += `  Equipment:\n`;
-    yaml += equipment.join('\n') + '\n';
-  }
-
-  // AIGoalSelectors Builder
-  const aiRows = document.querySelectorAll('.ai-row');
-  if (aiRows.length > 0) {
-    yaml += `  AIGoalSelectors:\n`;
-    if (document.getElementById('mmOptDespawn') && document.getElementById('mmOptDespawn').value === 'false') {
-       // Just keeping structure clean
-    }
-    aiRows.forEach(row => {
-      const type = row.querySelector('.ai-type').value;
-      const args = row.querySelector('.ai-args').value.trim();
-      if (type === 'custom') {
-         if (args) yaml += `  - ${args}\n`;
-      } else {
-         yaml += `  - ${type}${args ? ' ' + args : ''}\n`;
-      }
-    });
-  }
-
-  // Skills Builder
-  const skillRows = document.querySelectorAll('.skill-row');
-  if (skillRows.length > 0) {
-    yaml += `  Skills:\n`;
-    skillRows.forEach(row => {
-      const mech = row.querySelector('.sk-mech').value;
-      const args = row.querySelector('.sk-args').value.trim();
-      const target = row.querySelector('.sk-target').value;
-      const trigger = row.querySelector('.sk-trigger').value;
-      const chance = row.querySelector('.sk-chance').value.trim();
-      
-      let skillLine = `- `;
-      if (mech === 'custom') {
-         skillLine += args;
-      } else {
-         skillLine += `${mech}{${args}} ${target} ${trigger}`;
-         if (chance) skillLine += ` ${chance}`;
-      }
-      yaml += `  ${skillLine}\n`;
-    });
-  }
-  
-  mmOutput.value = yaml;
-}
-
-function addAIRow() {
-  if (!mmAIContainer) return;
-  const row = document.createElement('div');
-  row.className = 'builder-row ai-row';
-  row.innerHTML = `
-    <select class="cg-input ai-type" style="flex: 1 1 180px;">
-      <option value="clear">clear</option>
-      <option value="meleeattack">meleeattack</option>
-      <option value="fleeplayers">fleeplayers</option>
-      <option value="gotolocation">gotolocation</option>
-      <option value="randomstroll">randomstroll</option>
-      <option value="custom">Tùy chỉnh...</option>
-    </select>
-    <input type="text" class="cg-input ai-args" placeholder="Tham số (VD: d=5;s=1)" style="flex: 2 1 250px;">
-    <button class="btn-remove-row" title="Xóa">X</button>
-  `;
-  
-  const inputs = row.querySelectorAll('input, select');
-  inputs.forEach(el => el.addEventListener('input', generateMythicMobs));
-  row.querySelector('.btn-remove-row').addEventListener('click', () => {
-    row.remove();
-    generateMythicMobs();
-  });
-  
-  mmAIContainer.appendChild(row);
-  generateMythicMobs();
-}
-
-function addSkillRow() {
-  if (!mmSkillsContainer) return;
-  const row = document.createElement('div');
-  row.className = 'builder-row skill-row';
-  row.innerHTML = `
-    <select class="cg-input sk-mech" style="flex: 1 1 160px;">
-      <option value="skill">skill</option>
-      <option value="command">command</option>
-      <option value="mmodamage">mmodamage</option>
-      <option value="throw">throw</option>
-      <option value="effect:particles">particles</option>
-      <option value="sound">sound</option>
-      <option value="custom">Tùy chỉnh...</option>
-    </select>
-    <input type="text" class="cg-input sk-args" placeholder="Cấu hình (s=LeapBack)" style="flex: 2 1 200px;">
-    <input type="text" class="cg-input sk-target" placeholder="Target (@self)" value="@self" style="flex: 1 1 120px;">
-    <input type="text" class="cg-input sk-trigger" placeholder="Trigger (~onDamaged)" value="~onDamaged" style="flex: 1 1 150px;">
-    <input type="text" class="cg-input sk-chance" placeholder="Tỷ lệ" style="flex: 1 1 80px;">
-    <button class="btn-remove-row" title="Xóa">X</button>
-  `;
-  
-  const inputs = row.querySelectorAll('input, select');
-  inputs.forEach(el => el.addEventListener('input', generateMythicMobs));
-  row.querySelector('.btn-remove-row').addEventListener('click', () => {
-    row.remove();
-    generateMythicMobs();
-  });
-  
-  const mechSelect = row.querySelector('.sk-mech');
-  const mechArgs = row.querySelector('.sk-args');
-  mechSelect.addEventListener('change', () => {
-    const val = mechSelect.value;
-    if (val === 'sound') mechArgs.placeholder = 'VD: s=entity.zombie.ambient;v=1;p=1';
-    else if (val === 'skill') mechArgs.placeholder = 'VD: s=Ten_Ky_Nang';
-    else if (val === 'mmodamage') mechArgs.placeholder = 'VD: amount="<stat.attack_damage>";types=PHYSICAL';
-    else if (val === 'throw') mechArgs.placeholder = 'VD: v=1.5;vY=0.5';
-    else if (val === 'effect:particles') mechArgs.placeholder = 'VD: p=reddust;color=var(--text-main);a=1;size=1';
-    else mechArgs.placeholder = 'Cấu hình...';
-  });
-  
-  mmSkillsContainer.appendChild(row);
-  generateMythicMobs();
-}
-
-if (mmId) {
-  const mmInputs = [
-    mmId, mmType, mmDisplay, mmHealth, mmDamage, mmArmor, mmFaction, mmBossBar,
-    mmOptDespawn, mmOptSilent, mmOptNoAI, mmOptInvincible, mmOptSunburn, mmOptCollidable, mmOptCombatDist, mmOptAtkSpeed,
-    mmEqHead, mmEqChest, mmEqLegs, mmEqFeet, mmEqHand, mmEqOffhand
-  ];
-  mmInputs.forEach(el => {
-    if (el) {
-      el.addEventListener('input', generateMythicMobs);
-      el.addEventListener('change', generateMythicMobs);
-    }
-  });
-  
-  if (mmBtnAddAI) mmBtnAddAI.addEventListener('click', addAIRow);
-  if (mmBtnAddSkill) mmBtnAddSkill.addEventListener('click', addSkillRow);
-  
-  mmCopyBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(mmOutput.value).then(() => {
-      const originalText = mmCopyBtn.innerText;
-      mmCopyBtn.innerText = '✅ Đã Copy';
-      setTimeout(() => { mmCopyBtn.innerText = originalText; }, 2000);
-    });
-  });
-  
-  // Initial generation
-  generateMythicMobs();
-}
-
-// ==========================================
-// MYTHICMOBS SKILLS GENERATOR
-// ==========================================
-const mmsName = document.getElementById('mmsName');
-const mmsCooldown = document.getElementById('mmsCooldown');
-const mmsCondContainer = document.getElementById('mmsCondContainer');
-const mmsBtnAddCond = document.getElementById('mmsBtnAddCond');
-const mmsMechContainer = document.getElementById('mmsMechContainer');
-const mmsBtnAddMech = document.getElementById('mmsBtnAddMech');
-const mmsOutput = document.getElementById('mmsOutput');
-const mmsCopyBtn = document.getElementById('mmsCopyBtn');
-
-function generateMMSkills() {
-  if (!mmsOutput) return;
-  const name = mmsName.value.trim() || 'CustomSkill';
-  let yaml = `${name}:\n`;
-  
-  if (mmsCooldown.value.trim()) {
-    yaml += `  Cooldown: ${mmsCooldown.value.trim()}\n`;
-  }
-  
-  const condRows = document.querySelectorAll('.mms-cond-row');
-  if (condRows.length > 0) {
-    yaml += `  Conditions:\n`;
-    condRows.forEach(row => {
-      const cName = row.querySelector('.cond-name').value.trim();
-      const cState = row.querySelector('.cond-state').value;
-      if (cName) yaml += `    - ${cName} ${cState}\n`;
-    });
-  }
-  
-  const mechRows = document.querySelectorAll('.mms-mech-row');
-  if (mechRows.length > 0 || condRows.length === 0) { 
-    yaml += `  Skills:\n`;
-    if (mechRows.length === 0) {
-      yaml += `  - message{m="No skill defined"} @self\n`;
-    }
-    mechRows.forEach(row => {
-      const mech = row.querySelector('.mech-name').value;
-      const args = row.querySelector('.mech-args').value.trim();
-      const target = row.querySelector('.mech-target').value.trim();
-      
-      if (mech === 'custom') {
-         if (args) yaml += `  - ${args}\n`;
-      } else {
-         yaml += `  - ${mech}{${args}} ${target}\n`;
-      }
-    });
-  }
-  
-  mmsOutput.value = yaml;
-}
-
-function addConditionRow() {
-  if (!mmsCondContainer) return;
-  const row = document.createElement('div');
-  row.className = 'builder-row mms-cond-row';
-  row.innerHTML = `
-    <input type="text" class="cg-input cond-name" placeholder="Điều kiện (VD: onground)" style="flex: 1 1 200px;">
-    <select class="cg-input cond-state" style="flex: 0 1 100px;">
-      <option value="true">true</option>
-      <option value="false">false</option>
-    </select>
-    <button class="btn-remove-row" title="Xóa">X</button>
-  `;
-  const inputs = row.querySelectorAll('input, select');
-  inputs.forEach(el => el.addEventListener('input', generateMMSkills));
-  row.querySelector('.btn-remove-row').addEventListener('click', () => {
-    row.remove();
-    generateMMSkills();
-  });
-  mmsCondContainer.appendChild(row);
-  generateMMSkills();
-}
-
-function addMMSkillMechanicRow() {
-  if (!mmsMechContainer) return;
-  const row = document.createElement('div');
-  row.className = 'builder-row mms-mech-row';
-  row.innerHTML = `
-    <select class="cg-input mech-name" style="flex: 1 1 150px;">
-      <option value="sound">sound</option>
-      <option value="slash">slash</option>
-      <option value="command">command</option>
-      <option value="mmodamage">mmodamage</option>
-      <option value="Aura">Aura</option>
-      <option value="lunge">lunge</option>
-      <option value="randomskill">randomskill</option>
-      <option value="effect:particles">particles</option>
-      <option value="custom">Tùy chỉnh...</option>
-    </select>
-    <input type="text" class="cg-input mech-args" placeholder="Cấu hình (VD: s=entity.illusioner...)" style="flex: 2 1 250px;">
-    <input type="text" class="cg-input mech-target" placeholder="Target (@self)" value="@self" style="flex: 1 1 100px;">
-    <button class="btn-remove-row" title="Xóa">X</button>
-  `;
-  const inputs = row.querySelectorAll('input, select');
-  inputs.forEach(el => el.addEventListener('input', generateMMSkills));
-  row.querySelector('.btn-remove-row').addEventListener('click', () => {
-    row.remove();
-    generateMMSkills();
-  });
-  
-  const mechSelect = row.querySelector('.mech-name');
-  const mechArgs = row.querySelector('.mech-args');
-  mechSelect.addEventListener('change', () => {
-    const val = mechSelect.value;
-    if (val === 'sound') mechArgs.placeholder = 'VD: s=entity.zombie.ambient;v=1;p=1';
-    else if (val === 'slash') mechArgs.placeholder = 'VD: y=1.5;w=5;h=4;oP=[...];oH=[...]';
-    else if (val === 'mmodamage') mechArgs.placeholder = 'VD: amount="<stat.attack_damage>";types=PHYSICAL';
-    else if (val === 'Aura') mechArgs.placeholder = 'VD: auraName=Buff;interval=10;duration=60';
-    else if (val === 'lunge') mechArgs.placeholder = 'VD: v=1.5;vY=0.5';
-    else if (val === 'effect:particles') mechArgs.placeholder = 'VD: p=reddust;color=var(--text-main);a=1;size=1';
-    else mechArgs.placeholder = 'Cấu hình...';
-  });
-  
-  mmsMechContainer.appendChild(row);
-  generateMMSkills();
-}
-
-if (mmsName) {
-  [mmsName, mmsCooldown].forEach(el => {
-    if (el) el.addEventListener('input', generateMMSkills);
-  });
-  if (mmsBtnAddCond) mmsBtnAddCond.addEventListener('click', addConditionRow);
-  if (mmsBtnAddMech) mmsBtnAddMech.addEventListener('click', addMMSkillMechanicRow);
-  
-  if (mmsCopyBtn) {
-    mmsCopyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(mmsOutput.value).then(() => {
-        const originalText = mmsCopyBtn.innerText;
-        mmsCopyBtn.innerText = '✅ Đã Copy';
-        setTimeout(() => { mmsCopyBtn.innerText = originalText; }, 2000);
-      });
-    });
-  }
-  generateMMSkills();
 }
