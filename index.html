@@ -42,6 +42,7 @@
 
     <div style="color: #666; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin: 25px 15px 5px 15px;">Công Cụ</div>
     <a href="#" data-target="page-mmoitems" class="sidebar__link">› Item MMOItems</a>
+    <a href="#" data-target="page-mmoitems-random" class="sidebar__link">› Random Item MMOItems</a>
     <a href="#" data-target="page-translation" class="sidebar__link">› Dịch Ngôn Ngữ</a>
     <a href="#" data-target="page-scanner" class="sidebar__link">› Quét Mã Độc</a>
     <a href="#" data-target="page-smallcap" class="sidebar__link">› Chữ Nhỏ (SmallCap)</a>
@@ -579,14 +580,16 @@
           <p style="color: var(--text-muted); font-size: 0.92rem;">Tìm kiếm hơn 115+ chỉ số song ngữ Việt - Anh, bật/tắt RNG, xem trước khung Item trực quan và xuất/nhập YAML chuẩn.</p>
         </div>
         <div class="mi-topbar__actions">
-          <select id="miPresetSelect" class="mi-select" title="Nạp mẫu có sẵn">
-            <option value="">✨ Chọn Mẫu Dựng Sẵn (Preset)...</option>
-            <option value="boss_sword">⚔️ Kiếm Hỏa Long (Boss Sword)</option>
-            <option value="tank_armor">🛡️ Giáp Hộ Vệ Cổ Đại (Armor + Trim 1.20)</option>
-            <option value="crit_bow">🏹 Cung Bão Tuyết (Crit Bow)</option>
-            <option value="blood_ring">💍 Nhẫn Huyết Nguyệt (Accessory)</option>
-            <option value="power_gem">💎 Ngọc Sát Thương Đỏ (Gem Stone)</option>
-            <option value="elixir">🧪 Bình Thần Dược Cổ (Consumable)</option>
+          <select id="miPresetSelect" class="mi-select" title="Nạp mẫu có sẵn chuẩn Server">
+            <option value="">✨ Chọn Mẫu Chuẩn Server (Preset)...</option>
+            <option value="boss_sword">⚔️ Thánh Kiếm Hỏa Long (SWORD • ARTIFACT)</option>
+            <option value="arcane_staff">🪄 Quyền Trượng Tinh Hà (STAFF • MASTERWORD)</option>
+            <option value="crit_bow">🏹 Cung Bão Tuyết (BOW • LEGENDARY)</option>
+            <option value="tank_armor">🛡️ Giáp Hộ Vệ Cổ Đại (ARMOR • EPIC)</option>
+            <option value="blood_ring">💍 Nhẫn Huyết Nguyệt (RING • SUPERIOR)</option>
+            <option value="dragon_core">🔮 Lõi Thần Long (CORE • LEGENDARY)</option>
+            <option value="power_gem">💎 Ngọc Huyết Long (GEM_STONE • EPIC)</option>
+            <option value="elixir">🧪 Thần Dược Phục Sinh (CONSUMABLE • RARE)</option>
           </select>
           <button type="button" id="miOpenImportBtn" class="btn btn--secondary mi-btn-sm">📥 Import YAML</button>
           <button type="button" id="miResetWorkspaceBtn" class="btn btn--ghost mi-btn-sm" style="color: #ff6b6b; border-color: rgba(255,107,107,0.25);">🗑️ Đặt Lại</button>
@@ -636,9 +639,38 @@
                   <input type="text" id="miItemId" class="mi-input mi-mono" placeholder="VD: DRAGON_SWORD">
                 </div>
                 <div class="mi-field">
-                  <label>Phân Loại (MMOItems Type)</label>
-                  <input type="text" id="miItemType" list="miTypesList" class="mi-input mi-mono" placeholder="VD: SWORD">
-                  <datalist id="miTypesList"></datalist>
+                  <label>Phân Loại Server (Item Type)</label>
+                  <select id="miItemType" class="mi-select mi-mono">
+                    <optgroup label="Vũ Khí & Chiến Đấu">
+                      <option value="SWORD">SWORD — Vũ Khí Cận Chiến</option>
+                      <option value="STAFF">STAFF — Pháp Khí</option>
+                      <option value="BOW">BOW — Vũ Khí Tầm Xa</option>
+                      <option value="SHIELD">SHIELD — Khiên</option>
+                    </optgroup>
+                    <optgroup label="Giáp & Trang Sức (MMOInventory)">
+                      <option value="ARMOR">ARMOR — Giáp</option>
+                      <option value="RING">RING — Nhẫn</option>
+                      <option value="AMULET">AMULET — Vòng Cổ</option>
+                      <option value="BRACELET">BRACELET — Vòng Tay</option>
+                      <option value="CORE">CORE — Lõi</option>
+                      <option value="OFF_CATALYST">OFF_CATALYST — Phụ Kiện</option>
+                    </optgroup>
+                    <optgroup label="Vật Phẩm, Ngọc & Công Cụ">
+                      <option value="MATERIAL">MATERIAL — Nguyên Liệu</option>
+                      <option value="CONSUMABLE">CONSUMABLE — Vật Phẩm Tiêu Hao</option>
+                      <option value="GEM_STONE">GEM_STONE — Ngọc Khảm</option>
+                      <option value="TOOL">TOOL — Công Cụ</option>
+                      <option value="SKIN">SKIN — Skin</option>
+                      <option value="BLOCK">BLOCK — Block</option>
+                    </optgroup>
+                    <optgroup label="Mặc định ẩn / Không dùng trên Server">
+                      <option value="ACCESSORY">ACCESSORY (Không dùng — Dùng RING/AMULET...)</option>
+                      <option value="CATALYST">CATALYST (Không dùng)</option>
+                      <option value="MAIN_CATALYST">MAIN_CATALYST (Không dùng)</option>
+                      <option value="ORNAMENT">ORNAMENT (Không dùng)</option>
+                      <option value="MISCELLANEOUS">MISCELLANEOUS (Không động vào)</option>
+                    </optgroup>
+                  </select>
                 </div>
                 <div class="mi-field">
                   <label>Vật Liệu Gốc (Material 1.20+)</label>
@@ -681,17 +713,18 @@
 
               <div class="mi-grid-3" style="margin-top: 16px;">
                 <div class="mi-field">
-                  <label>Phẩm Chất (Tier)</label>
-                  <input type="text" id="miTier" list="miTiersList" class="mi-input mi-mono" placeholder="VD: LEGENDARY">
-                  <datalist id="miTiersList">
-                    <option value="COMMON"></option>
-                    <option value="UNCOMMON"></option>
-                    <option value="RARE"></option>
-                    <option value="VERY_RARE"></option>
-                    <option value="EPIC"></option>
-                    <option value="LEGENDARY"></option>
-                    <option value="MYTHICAL"></option>
-                  </datalist>
+                  <label>Phẩm Chất Server (item-tiers.yml)</label>
+                  <select id="miTier" class="mi-select mi-mono">
+                    <option value="">-- Không gắn Tier --</option>
+                    <option value="COMMON">COMMON — Thường (#FFFFFF)</option>
+                    <option value="UNCOMMON">UNCOMMON — Khá Hiếm (#008000)</option>
+                    <option value="RARE">RARE — Hiếm (#0000FF)</option>
+                    <option value="SUPERIOR">SUPERIOR — Siêu Việt (#800080)</option>
+                    <option value="EPIC">EPIC — Sử Thi (#FFA500)</option>
+                    <option value="LEGENDARY">LEGENDARY — Huyền Thoại (#FFFF00)</option>
+                    <option value="MASTERWORD">MASTERWORD — Kiệt Tác (#FFD700)</option>
+                    <option value="ARTIFACT">ARTIFACT — Thánh Tích (#FF0000)</option>
+                  </select>
                 </div>
                 <div class="mi-field">
                   <label>Bộ Trang Bị (Item Set)</label>
@@ -784,21 +817,22 @@
           <!-- TAB 2: STATS SEARCH & ELEMENTS -->
           <div class="mi-tab-pane" id="mi-pane-stats">
             <div class="mi-panel">
-              <h3>Kho Tìm Kiếm Chỉ Số MMOItems (115+ Stats)</h3>
-              <p class="mi-subdesc">Tìm không dấu hoặc có dấu bằng Tiếng Việt / Tiếng Anh (VD: <code>hut mau</code>, <code>chi mang</code>, <code>xuyen giap</code>, <code>pve</code>, <code>mana</code>, <code>class</code>...).</p>
+              <h3>Kho Tìm Kiếm Chỉ Số Chuẩn Server (140+ Stats)</h3>
+              <p class="mi-subdesc">Đã đồng bộ đầy đủ 4 Tiềm Năng riêng (<code>phy</code>, <code>ap</code>, <code>proj</code>, <code>hp</code>), <code>custom-myluck</code> và toàn bộ chỉ số trong <code>lore-format.yml</code> &amp; <code>stats.yml</code>.</p>
               
               <div class="mi-stat-search-bar">
-                <input type="text" id="miStatSearchInput" class="mi-input" placeholder="🔍 Gõ tên chỉ số cần tìm (VD: sát thương, hút máu, tốc đánh, cấp độ, hồi chiêu...)">
+                <input type="text" id="miStatSearchInput" class="mi-input" placeholder="🔍 Tìm chỉ số (VD: tiềm năng, ma pháp, thiện xạ, tấn công, ma lực, myluck, né đòn...)">
               </div>
 
               <div class="mi-cat-pills" id="miStatCategoryPills">
                 <button type="button" class="mi-cat-pill active" data-cat="all">Tất Cả</button>
+                <button type="button" class="mi-cat-pill" data-cat="potential">🌟 Tiềm Năng & Yêu Cầu</button>
                 <button type="button" class="mi-cat-pill" data-cat="combat">⚔️ Chiến Đấu</button>
                 <button type="button" class="mi-cat-pill" data-cat="defense">🛡️ Phòng Thủ</button>
-                <button type="button" class="mi-cat-pill" data-cat="rpg">✨ MMOCore & Yêu Cầu</button>
+                <button type="button" class="mi-cat-pill" data-cat="rpg">🔮 Ma Lực & Nghề</button>
+                <button type="button" class="mi-cat-pill" data-cat="attr121">🏃 Thuộc Tính 1.21+</button>
                 <button type="button" class="mi-cat-pill" data-cat="durability">🔧 Độ Bền & Ngọc</button>
                 <button type="button" class="mi-cat-pill" data-cat="consumable">🧪 Tiêu Hao</button>
-                <button type="button" class="mi-cat-pill" data-cat="utility">⛏️ Công Cụ & Cờ</button>
               </div>
 
               <div class="mi-stat-catalog" id="miStatCatalog">
@@ -976,6 +1010,7 @@
                         <div class="mi-field">
                           <label>MMOItem Type</label>
                           <input type="text" id="miCraftMmoType" list="miTypesList" class="mi-input mi-mono" placeholder="VD: MATERIAL">
+                          <datalist id="miTypesList"></datalist>
                         </div>
                         <div class="mi-field">
                           <label>MMOItem ID</label>
@@ -1054,8 +1089,13 @@
             <!-- LIVE MINECRAFT TOOLTIP -->
             <div class="mi-panel mi-tooltip-panel">
               <div class="mi-panel__header" style="margin-bottom: 10px;">
-                <h3 style="margin: 0; font-size: 1rem;">Xem Trước Trong Game (Live Preview)</h3>
-                <span id="miPreviewTypeBadge" class="mi-type-tag">SWORD</span>
+                <h3 style="margin: 0; font-size: 0.98rem;">Live Lore Preview (Chuẩn Server)</h3>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <label class="mi-chk-inline" style="font-size: 0.76rem;" title="Bật để xem ký tự gốc (霅, 寠, 🫠...) của Resource Pack trong stats.yml & item-tiers.yml">
+                    <input type="checkbox" id="miShowRpGlyphs"> Ký tự RP
+                  </label>
+                  <span id="miPreviewTypeBadge" class="mi-type-tag">SWORD</span>
+                </div>
               </div>
               <div class="mc-tooltip-stage">
                 <div class="mc-tooltip" id="miLiveTooltip">
@@ -1100,6 +1140,342 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- PAGE: RANDOM ITEM MMOITEMS (OPTION + MODIFIERS) -->
+<div id="page-mmoitems-random" class="page">
+  <section class="section" style="padding-top: 100px; min-height: 100vh;">
+    <div class="container mi-studio-container">
+      <div class="mi-topbar">
+        <div>
+          <span class="eyebrow" style="margin-bottom: 4px;">MMOItems Modifier Pool Studio</span>
+          <h2 style="margin-bottom: 6px; font-size: clamp(1.6rem, 2.8vw, 2.2rem);">Trình Tạo Item Random Chỉ Số (Option &amp; Modifiers)</h2>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">Chuẩn hóa 5 nhóm (21 chỉ số cân bằng server), tự động đánh mã nhánh không bao giờ trùng, nhân hệ số bậc đồ nhanh và Roll thử trực tiếp.</p>
+        </div>
+        <div class="mi-topbar__actions">
+          <select id="mrPresetSelect" class="mi-select" title="Nạp mẫu đồ Random chuẩn Server">
+            <option value="">✨ Chọn Mẫu Đồ Random (Preset)...</option>
+            <option value="vongtaydong">🥉 Vòng Tay Đồng (BRACELET • Mẫu gốc 21 chỉ số)</option>
+            <option value="nhanbac">🥈 Nhẫn Bạc Tinh Xảo (RING • Roll 2 dòng Min~Max)</option>
+            <option value="vongcohuyenbi">🥇 Vòng Cổ Huyền Bí (AMULET • Kèm Prefix/Suffix)</option>
+            <option value="loithanco">🔮 Lõi Thần Cổ (CORE • Có Gói Combo Bạo Kích)</option>
+          </select>
+          <button type="button" id="mrOpenImportBtn" class="btn btn--secondary mi-btn-sm">📥 Import YAML</button>
+          <button type="button" id="mrResetBtn" class="btn btn--ghost mi-btn-sm" style="color: #ff6b6b; border-color: rgba(255,107,107,0.25);">🗑️ Đặt Lại</button>
+        </div>
+      </div>
+
+      <!-- MULTI-ITEM TIER BAR -->
+      <div class="mi-item-bar">
+        <div class="mi-item-tabs" id="mrItemTabs"></div>
+        <div class="mi-item-bar__btns">
+          <button type="button" id="mrAddItemBtn" class="mi-chip-btn">+ Thêm Item</button>
+          <button type="button" id="mrNextTierBtn" class="mi-chip-btn mi-chip-btn--accent" title="Nhân bản item hiện tại và nhân hệ số toàn bộ bể chỉ số để tạo bậc cao hơn (VD: Đồng -> Bạc -> Vàng)">⚡ Tạo Bậc Tiếp Theo</button>
+          <button type="button" id="mrDupItemBtn" class="mi-chip-btn" title="Nhân bản item hiện tại">📑 Nhân Bản</button>
+          <button type="button" id="mrDelItemBtn" class="mi-chip-btn mi-chip-btn--danger" title="Xóa item hiện tại">✕ Xóa</button>
+        </div>
+      </div>
+
+      <!-- 2-COLUMN WORKSPACE -->
+      <div class="mi-workspace">
+        <!-- LEFT COLUMN -->
+        <div class="mi-editor-col">
+          <!-- PANEL 1: BASE & OPTION -->
+          <div class="mi-panel">
+            <div class="mi-panel__header">
+              <h3>1. Thông Tin Vật Phẩm Gốc (<code>base</code>) &amp; Quy Tắc Roll (<code>option</code>)</h3>
+              <div class="mi-color-mode">
+                <span>Chuẩn màu:</span>
+                <select id="mrColorFormat" class="mi-select mi-select--xs">
+                  <option value="legacy">Legacy &amp; Hex (&amp;#RRGGBB / &amp;6)</option>
+                  <option value="minimessage">MiniMessage (&lt;#RRGGBB&gt;)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mi-grid-3">
+              <div class="mi-field">
+                <label>Mã Vật Phẩm (Item ID)</label>
+                <input type="text" id="mrItemId" class="mi-input mi-mono" placeholder="VD: VONGTAYDONG">
+              </div>
+              <div class="mi-field">
+                <label>Phân Loại Server (Item Type)</label>
+                <select id="mrItemType" class="mi-select mi-mono">
+                  <optgroup label="Trang Sức &amp; Phụ Kiện Random (MMOInventory)">
+                    <option value="BRACELET">BRACELET — Vòng Tay</option>
+                    <option value="RING">RING — Nhẫn</option>
+                    <option value="AMULET">AMULET — Vòng Cổ</option>
+                    <option value="CORE">CORE — Lõi</option>
+                    <option value="OFF_CATALYST">OFF_CATALYST — Phụ Kiện</option>
+                  </optgroup>
+                  <optgroup label="Vũ Khí &amp; Giáp">
+                    <option value="SWORD">SWORD — Vũ Khí Cận Chiến</option>
+                    <option value="STAFF">STAFF — Pháp Khí</option>
+                    <option value="BOW">BOW — Vũ Khí Tầm Xa</option>
+                    <option value="SHIELD">SHIELD — Khiên</option>
+                    <option value="ARMOR">ARMOR — Giáp</option>
+                  </optgroup>
+                  <optgroup label="Vật Phẩm Khác">
+                    <option value="GEM_STONE">GEM_STONE — Ngọc Khảm</option>
+                    <option value="TOOL">TOOL — Công Cụ</option>
+                    <option value="MATERIAL">MATERIAL — Nguyên Liệu</option>
+                    <option value="CONSUMABLE">CONSUMABLE — Tiêu Hao</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div class="mi-field">
+                <label>Vật Liệu Gốc (Material)</label>
+                <input type="text" id="mrMaterial" list="miMaterialsList" class="mi-input mi-mono" placeholder="VD: PAPER">
+              </div>
+            </div>
+
+            <div class="mi-field" style="margin-top: 14px;">
+              <div class="mi-field__top">
+                <label>Tên Hiển Thị (Display Name)</label>
+                <button type="button" id="mrOpenGradBtn" class="mi-mini-action">🎨 Tô Gradient Nhanh</button>
+              </div>
+              <input type="text" id="mrDisplayName" class="mi-input" placeholder="VD: &6Vòng Tay Đồng">
+              <div id="mrGradPopover" class="mi-grad-popover" style="display: none;">
+                <div class="mi-grad-popover__row">
+                  <input type="text" id="mrGradRawText" class="mi-input" placeholder="Nhập tên cần tô gradient..." style="flex: 1;">
+                  <input type="color" id="mrGradCol1" value="#F59E0B" title="Màu 1">
+                  <input type="color" id="mrGradCol2" value="#FEF08A" title="Màu 2">
+                  <label class="mi-chk-inline"><input type="checkbox" id="mrGradUseCol3"> Màu 3</label>
+                  <input type="color" id="mrGradCol3" value="#2DD4BF" title="Màu 3" style="display: none;">
+                  <label class="mi-chk-inline"><input type="checkbox" id="mrGradBold" checked> <b>B</b></label>
+                </div>
+                <div class="mi-grad-popover__actions">
+                  <button type="button" id="mrApplyGradName" class="mi-chip-btn mi-chip-btn--accent">Áp vào Tên Item</button>
+                  <button type="button" id="mrApplyGradLore" class="mi-chip-btn">Thêm dòng vào Lore</button>
+                  <button type="button" id="mrCloseGradBtn" class="mi-chip-btn">Đóng</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mi-field" style="margin-top: 14px;">
+              <label>Mô Tả Vật Phẩm (Lore — Mỗi dòng 1 câu)</label>
+              <textarea id="mrLore" rows="3" class="mi-textarea" placeholder="&7Vòng tay được chế tạo từ đồng thô&#10;&7sẽ gia tăng một chỉ số ngẫu nhiên."></textarea>
+            </div>
+
+            <div class="mi-grid-3" style="margin-top: 14px;">
+              <div class="mi-field">
+                <label>Phẩm Chất (Tier — Tùy chọn)</label>
+                <select id="mrTier" class="mi-select mi-mono">
+                  <option value="">-- Không gắn Tier --</option>
+                  <option value="COMMON">COMMON — Thường</option>
+                  <option value="UNCOMMON">UNCOMMON — Khá Hiếm</option>
+                  <option value="RARE">RARE — Hiếm</option>
+                  <option value="SUPERIOR">SUPERIOR — Siêu Việt</option>
+                  <option value="EPIC">EPIC — Sử Thi</option>
+                  <option value="LEGENDARY">LEGENDARY — Huyền Thoại</option>
+                  <option value="MASTERWORD">MASTERWORD — Kiệt Tác</option>
+                  <option value="ARTIFACT">ARTIFACT — Thánh Tích</option>
+                </select>
+              </div>
+              <div class="mi-field">
+                <label>Custom Model Data (Tùy chọn)</label>
+                <input type="number" id="mrCustomModelData" class="mi-input mi-mono" placeholder="VD: 2101">
+              </div>
+              <div class="mi-field">
+                <label>Bộ Trang Bị (Set — Tùy chọn)</label>
+                <input type="text" id="mrItemSet" class="mi-input mi-mono" placeholder="VD: BRONZE_SET">
+              </div>
+            </div>
+
+            <!-- BASE FIXED STATS (COLLAPSIBLE) -->
+            <div class="mr-subbox" style="margin-top: 16px;">
+              <div class="mr-subbox__head">
+                <div>
+                  <strong>Chỉ Số Cố Định Ở <code>base</code> (Yêu cầu Cấp / Class / Tiềm năng nền)</strong>
+                  <span id="mrBaseStatCountBadge" class="mi-tab-badge" style="margin-left: 6px;">0</span>
+                </div>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <select id="mrBaseStatPicker" class="mi-select mi-select--xs">
+                    <option value="">+ Thêm chỉ số cố định vào Base...</option>
+                  </select>
+                </div>
+              </div>
+              <div id="mrBaseStatsList" class="mi-active-stats" style="margin-top: 8px;"></div>
+            </div>
+
+            <!-- OPTION / CAPACITY -->
+            <div class="mr-option-banner" style="margin-top: 16px;">
+              <div class="mr-option-banner__main">
+                <div>
+                  <div style="font-weight: 700; color: var(--accent-1); font-size: 0.94rem;">🎲 Số Dòng Chỉ Số Ngẫu Nhiên Nhận Được (<code>option.capacity</code>)</div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Hệ thống tự động khóa chuẩn <code>roll-modifier-check-order: true</code>, <code>chance: 1</code>, <code>weight: 1.0</code> để xoay tua công bằng.</div>
+                </div>
+                <select id="mrCapBase" class="mi-select mi-select--xs" style="font-weight: 700; border-color: var(--accent-1);">
+                  <option value="1">Nhận 1 dòng ngẫu nhiên (base: 1)</option>
+                  <option value="2">Nhận 2 dòng ngẫu nhiên (base: 2)</option>
+                  <option value="3">Nhận 3 dòng ngẫu nhiên (base: 3)</option>
+                  <option value="4">Nhận 4 dòng ngẫu nhiên (base: 4)</option>
+                  <option value="5">Nhận 5 dòng ngẫu nhiên (base: 5)</option>
+                </select>
+              </div>
+
+              <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <label class="mi-chk-inline" style="font-size: 0.8rem;">
+                  <input type="checkbox" id="mrEmitComments" checked> Chèn chú thích phân nhóm Tiếng Việt vào YAML
+                </label>
+                <button type="button" id="mrToggleAdvOptionBtn" class="mi-mini-action">⚙️ Tùy chỉnh nâng cao (Scale / Tỉ lệ hiếm Chance &amp; Weight)</button>
+              </div>
+
+              <div id="mrAdvOptionBox" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.1);">
+                <div class="mi-grid-2">
+                  <div class="mi-field">
+                    <label>Capacity Scale (Tăng thêm số dòng mỗi Level item — Mặc định mẫu: 1)</label>
+                    <input type="number" step="any" id="mrCapScale" class="mi-input mi-mono" value="1">
+                  </div>
+                  <div class="mi-field" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                    <label class="mi-chk-inline" style="padding: 10px 0;">
+                      <input type="checkbox" id="mrUnlockChanceWeight"> Mở ô chỉnh <code>chance</code> &amp; <code>weight</code> riêng cho từng dòng (Làm dòng Hiếm)
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: BATCH BALANCER & 5 BALANCED MODIFIER GROUPS -->
+          <div class="mi-panel">
+            <div class="mi-panel__header">
+              <div>
+                <h3 style="margin-bottom: 3px;">2. Bể Chỉ Số Ngẫu Nhiên (<code>modifiers</code> — 21 Chỉ Số Cân Bằng)</h3>
+                <p class="mi-subdesc" style="margin-bottom: 0;">Tự động đánh mã nhánh chuẩn không trùng lặp (<code>1, 1a...</code> ➔ <code>5, 5a...</code>). Bật/tắt từng dòng hoặc cả nhóm chỉ với 1 cú nhấp.</p>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" id="mrEnableAll21Btn" class="mi-chip-btn mi-chip-btn--accent">✓ Bật Đủ 21 Dòng</button>
+                <button type="button" id="mrDisableAllBtn" class="mi-chip-btn mi-chip-btn--danger">✕ Tắt Hết</button>
+              </div>
+            </div>
+
+            <!-- BATCH BALANCER TOOLBAR -->
+            <div class="mr-balancer-bar">
+              <div class="mr-balancer-bar__group">
+                <span class="mr-balancer-label">⚡ Nhân hệ số toàn bể:</span>
+                <button type="button" class="mi-chip-btn" data-mr-mult="0.8">×0.8</button>
+                <button type="button" class="mi-chip-btn" data-mr-mult="1.25">×1.25</button>
+                <button type="button" class="mi-chip-btn" data-mr-mult="1.5">×1.5</button>
+                <button type="button" class="mi-chip-btn" data-mr-mult="2">×2.0</button>
+                <input type="number" step="0.1" id="mrCustomMultInput" class="mi-input mi-mono" placeholder="Hệ số" style="width: 78px; padding: 5px 8px; font-size: 0.82rem;">
+                <button type="button" id="mrApplyCustomMultBtn" class="mi-chip-btn">Nhân</button>
+              </div>
+              <div class="mr-balancer-bar__group">
+                <span class="mr-balancer-label">🎯 Khoảng giá trị:</span>
+                <select id="mrSpreadPreset" class="mi-select mi-select--xs">
+                  <option value="0.4">Gốc ➔ +40% (VD: 5 ➔ 5~7)</option>
+                  <option value="0.6">Gốc ➔ +60% (VD: 5 ➔ 5~8)</option>
+                  <option value="0.25">±25% quanh mốc gốc</option>
+                </select>
+                <button type="button" id="mrAllToRangeBtn" class="mi-chip-btn" title="Chuyển toàn bộ dòng đang bật sang chế độ ngẫu nhiên Min ~ Max">Chuyển sang Min~Max</button>
+                <button type="button" id="mrAllToFlatBtn" class="mi-chip-btn" title="Gộp toàn bộ về 1 con số cố định">Về Cố Định</button>
+              </div>
+            </div>
+
+            <!-- 5 GROUPS RENDERED HERE -->
+            <div id="mrGroupsContainer" class="mr-groups-container"></div>
+
+            <!-- COMBO PACKAGES -->
+            <div class="mr-subbox" style="margin-top: 18px;">
+              <div class="mr-subbox__head">
+                <div>
+                  <strong style="color: var(--accent-1);">🎁 Gói Nhánh Combo (Trúng 1 nhánh nhận cùng lúc 2–3 chỉ số)</strong>
+                  <span style="display: block; font-size: 0.78rem; color: var(--text-muted);">Tùy chọn: Tạo nhánh đặc biệt cộng gộp nhiều chỉ số và gắn danh hiệu Prefix/Suffix.</span>
+                </div>
+                <button type="button" id="mrAddComboBtn" class="mi-chip-btn mi-chip-btn--accent">+ Thêm Gói Combo</button>
+              </div>
+              <div id="mrCombosList" class="mi-stack-list" style="margin-top: 10px;"></div>
+            </div>
+
+            <!-- UNLOCK EXTRA STATS OUTSIDE 21 WHITELIST -->
+            <div class="mr-subbox" style="margin-top: 14px; border-style: dashed;">
+              <div class="mr-subbox__head">
+                <label class="mi-chk-inline" style="font-weight: 600; color: #ffaa44;">
+                  <input type="checkbox" id="mrUnlockExtraStats"> 🔓 Mở khóa thêm chỉ số ngoài 21 chỉ số cân bằng (Dành cho Admin)
+                </label>
+              </div>
+              <div id="mrExtraStatsBox" style="display: none; margin-top: 12px;">
+                <div style="background: rgba(255,170,0,0.1); border-left: 3px solid #ffaa00; padding: 8px 12px; font-size: 0.8rem; color: #ffd480; border-radius: 4px; margin-bottom: 10px;">
+                  ⚠️ Lưu ý cân bằng game: Những chỉ số thêm dưới đây nằm ngoài 5 nhóm chuẩn của mẫu gốc.
+                </div>
+                <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                  <select id="mrExtraStatSelect" class="mi-select" style="flex: 1;"></select>
+                  <button type="button" id="mrAddExtraStatBtn" class="mi-chip-btn mi-chip-btn--accent">+ Đưa Vào Bể Random</button>
+                </div>
+                <div id="mrExtraModifiersList" class="mr-mod-rows"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: STICKY ROLL SIMULATOR, PROBABILITY & YAML -->
+        <aside class="mi-preview-col">
+          <div class="mi-sticky-box">
+            <div class="mi-panel mi-tooltip-panel">
+              <div class="mi-panel__header" style="margin-bottom: 10px;">
+                <div class="mi-yaml-scope">
+                  <button type="button" class="mi-scope-btn active" data-mr-preview="roll">🎲 Mô Phỏng Mở Đồ</button>
+                  <button type="button" class="mi-scope-btn" data-mr-preview="pool">📋 Tổng Quan Bể</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <label class="mi-chk-inline" style="font-size: 0.76rem;">
+                    <input type="checkbox" id="mrShowRpGlyphs"> Ký tự RP
+                  </label>
+                  <span id="mrPreviewTypeBadge" class="mi-type-tag">BRACELET</span>
+                </div>
+              </div>
+
+              <div class="mr-roll-bar" id="mrRollActionBar">
+                <button type="button" id="mrRollNowBtn" class="btn btn--primary mi-btn-sm mr-roll-btn">🎲 Roll Thử Vật Phẩm Ngay</button>
+                <div id="mrRollSummary" class="mr-roll-summary">Nhấn nút để bốc ngẫu nhiên từ bể!</div>
+              </div>
+
+              <div class="mc-tooltip-stage">
+                <div class="mc-tooltip" id="mrLiveTooltip"></div>
+              </div>
+
+              <!-- PROBABILITY BREAKDOWN -->
+              <div class="mr-prob-box" id="mrProbBreakdown"></div>
+            </div>
+
+            <!-- YAML OUTPUT -->
+            <div class="mi-panel mi-yaml-panel">
+              <div class="mi-panel__header" style="margin-bottom: 10px;">
+                <div class="mi-yaml-scope">
+                  <button type="button" class="mi-scope-btn active" data-mr-scope="single">Item Hiện Tại</button>
+                  <button type="button" class="mi-scope-btn" data-mr-scope="all">Cả File (<span id="mrTotalItemsCount">1</span>)</button>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" id="mrCopyYamlBtn" class="mi-chip-btn mi-chip-btn--accent">📋 Copy YAML</button>
+                  <button type="button" id="mrDownloadYamlBtn" class="mi-chip-btn">⬇️ Tải .YML</button>
+                </div>
+              </div>
+              <textarea id="mrYamlOutput" class="mi-yaml-textarea" readonly spellcheck="false"></textarea>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPORT YAML MODAL FOR RANDOM ITEM -->
+  <div id="mrImportModal" class="mi-modal-overlay" style="display: none;">
+    <div class="mi-modal">
+      <div class="mi-panel__header">
+        <h3 style="margin: 0;">📥 Import Cấu Hình Item Random (<code>option</code> + <code>modifiers</code>)</h3>
+        <button type="button" id="mrCloseImportBtn" class="mi-chip-btn">✕</button>
+      </div>
+      <p class="mi-subdesc" style="margin-top: 8px;">Dán cấu hình item (VD: <code>VONGTAYDONG</code>) vào bên dưới. Bộ đọc thông minh sẽ giữ nguyên tất cả các nhánh kể cả khi file gốc bị viết trùng mã key (như trùng <code>2, 2a, 2b, 2c</code>) và tự động sửa lại mã chuẩn!</p>
+      <textarea id="mrImportTextarea" rows="12" class="mi-yaml-textarea" placeholder="VONGTAYDONG:&#10;  base:&#10;    material: PAPER&#10;    name: '&6Vòng Tay Đồng'&#10;  option:&#10;    roll-modifier-check-order: true&#10;    capacity:&#10;      base: 1&#10;      scale: 1&#10;  modifiers: ..."></textarea>
+      <div id="mrImportError" style="display: none; color: #ff6b6b; font-size: 0.88rem; margin-top: 8px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+        <button type="button" id="mrImportReplaceBtn" class="btn btn--secondary mi-btn-sm">Thay thế danh sách hiện tại</button>
+        <button type="button" id="mrImportAppendBtn" class="btn btn--primary mi-btn-sm">Thêm vào danh sách Item</button>
+      </div>
+    </div>
+  </div>
+</div>
 </div> <!-- end pages-container -->
 
 <footer class="footer">
@@ -1115,5 +1491,6 @@
 <script src="wiki-data.js"></script>
 <script src="script.js"></script>
 <script src="mmoitems.js"></script>
+<script src="mmoitems-random.js"></script>
 </body>
 </html>

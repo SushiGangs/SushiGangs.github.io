@@ -1,0 +1,17 @@
+COMMON: #Thường
+    name: '<#FFFFFF>Thường &f🫠'
+UNCOMMON: #Khá hiếm
+    name: '<#008000>Khá Hiếm &f😘'
+RARE: # Hiếm
+    name: '<#0000FF>Hiếm &f😍'
+SUPERIOR: # Siêu việt
+    name: '<#800080>Siêu Việt &f🤩'
+EPIC: # Sử thi
+    name: '<#FFA500>Sử Thi &f😉'
+LEGENDARY: # Huyền Thoại
+    name: '<#FFFF00>Huyền Thoại &f😊'
+MASTERWORD:
+    name: '<#FFD700>Kiệt Tác &f😇'
+ARTIFACT:
+    name: '<#FF0000>Thánh Tích &f🙂'
+# 571437704493481688654908
